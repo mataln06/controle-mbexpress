@@ -227,11 +227,63 @@
                                     <i data-lucide="save" class="w-4 h-4"></i> Salvar Lançamento
                                 </button>
                             </form>
+
+                            <!-- Courier Extras Form -->
+                            <div class="mt-6 pt-5 border-t border-slate-200">
+                                <div class="flex items-center gap-2.5 mb-4">
+                                    <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                                        <i data-lucide="map-pin" class="w-4 h-4"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="text-sm font-bold text-slate-900">Cadastrar Entrega Extra</h3>
+                                        <p class="text-[11px] text-slate-500">Coroados, Braúna, SpeedPark, Chácara, etc.</p>
+                                    </div>
+                                </div>
+                                <form onsubmit="handleCourierAddExtra(event)" class="space-y-3">
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                        <div>
+                                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Data</label>
+                                            <input type="date" id="courier-extra-date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-amber-500">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Local / Tipo</label>
+                                            <select id="courier-extra-location" onchange="toggleCourierCustomExtraLocation()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-amber-500">
+                                                <option value="Coroados">Coroados</option>
+                                                <option value="Braúna">Braúna</option>
+                                                <option value="Araçatuba">Araçatuba</option>
+                                                <option value="SpeedPark">SpeedPark</option>
+                                                <option value="Chácara">Chácara</option>
+                                                <option value="Bilac">Bilac</option>
+                                                <option value="Glicério">Glicério</option>
+                                                <option value="Outro">Outro...</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div id="courier-extra-custom-wrap" class="hidden">
+                                        <input type="text" id="courier-extra-custom-name" placeholder="Digite o local ou descrição do extra" class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-amber-50/50 text-sm outline-none focus:ring-2 focus:ring-amber-500">
+                                    </div>
+                                    <div class="grid grid-cols-3 gap-2.5">
+                                        <div>
+                                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Qtd</label>
+                                            <input type="number" id="courier-extra-qty" min="1" value="1" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-amber-500">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Valor (R$)</label>
+                                            <input type="number" id="courier-extra-value" min="0.01" step="0.01" placeholder="15.00" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-amber-700 outline-none focus:ring-2 focus:ring-amber-500">
+                                        </div>
+                                        <div class="flex items-end">
+                                            <button type="submit" class="w-full py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition shadow-sm flex items-center justify-center gap-1 h-[38px]">
+                                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Extra
+                                            </button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
                         </div>
                     </div>
 
                     <!-- Courier's Own Deliveries -->
-                    <div class="lg:col-span-7">
+                    <div class="lg:col-span-7 space-y-6">
                         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                                 <div>
@@ -263,6 +315,18 @@
                                     <tbody id="courier-deliveries-tbody" class="divide-y divide-slate-100"></tbody>
                                 </table>
                             </div>
+                        </div>
+
+                        <!-- Courier's Own Extras -->
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                            <div class="flex items-center justify-between gap-2 mb-4">
+                                <div>
+                                    <h2 class="text-base font-bold text-slate-900">Meus Extras no Período</h2>
+                                    <p class="text-xs text-slate-500">Entregas extras lançadas por você.</p>
+                                </div>
+                                <span id="courier-extras-total-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800">R$ 0,00</span>
+                            </div>
+                            <div id="courier-extras-list" class="space-y-2 max-h-64 overflow-y-auto"></div>
                         </div>
                     </div>
                 </div>
@@ -327,32 +391,17 @@
                                 <tbody id="admin-reports-tbody" class="divide-y divide-slate-100 bg-white"></tbody>
                             </table>
                         </div>
-                    </div>
-                </section>
 
-                <!-- TAB 2: INDEXAÇÃO POR PERÍODO -->
-                <section id="admin-tab-index" class="hidden space-y-5">
-                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-                        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                            <div class="flex flex-wrap items-end gap-3">
-                                <div>
-                                    <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Data Inicial</label>
-                                    <input type="date" id="idx-start" onchange="renderAdminIndex()" class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                        <!-- Admin View of Courier Extras -->
+                        <div class="mt-6 pt-5 border-t border-slate-200">
+                            <div class="flex items-center justify-between mb-3">
+                                <div class="flex items-center gap-2">
+                                    <i data-lucide="map-pin" class="w-4 h-4 text-amber-600"></i>
+                                    <h3 class="text-sm font-bold text-slate-900">Extras Lançados pelos Motoboys (no período)</h3>
                                 </div>
-                                <div>
-                                    <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Data Final</label>
-                                    <input type="date" id="idx-end" onchange="renderAdminIndex()" class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-brand-500">
-                                </div>
+                                <span id="admin-courier-extras-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">R$ 0,00</span>
                             </div>
-                            <button onclick="exportIndexTSV()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition shadow-sm">
-                                <i data-lucide="copy" class="w-4 h-4"></i> Copiar TSV (3 colunas)
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-sm text-left" id="index-matrix-table"></table>
+                            <div id="admin-courier-extras-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
                         </div>
                     </div>
                 </section>
@@ -363,6 +412,19 @@
                         <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
                             <div>
                                 <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Empresa / Estabelecimento</label>
+                                <!-- Searchable filter for establishments (Admin Closing view) -->
+                                <div class="relative mb-2">
+                                    <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                    <input type="text" id="cls-company-search" oninput="filterClosingCompanies()" placeholder="Pesquisar empresa..."
+                                        autocomplete="off"
+                                        class="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 outline-none text-xs transition">
+                                    <button type="button" id="cls-company-search-clear" onclick="clearClosingCompanySearch()" title="Limpar pesquisa"
+                                        class="hidden absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition">
+                                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                                <div id="cls-company-search-meta" class="hidden flex items-center justify-between text-[10px] text-slate-500 mb-1 px-1"></div>
+                                <div id="cls-company-results" class="hidden mb-2 max-h-36 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-sm divide-y divide-slate-100"></div>
                                 <select id="cls-company" onchange="renderAdminClosing()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-semibold outline-none focus:ring-2 focus:ring-brand-500"></select>
                             </div>
                             <div>
@@ -433,6 +495,7 @@
                                             <select id="extra-location" onchange="toggleCustomExtraLocation()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-amber-500">
                                                 <option value="Coroados">Coroados</option>
                                                 <option value="Braúna">Braúna</option>
+                                                <option value="Araçatuba">Araçatuba</option>
                                                 <option value="SpeedPark">SpeedPark</option>
                                                 <option value="Chácara">Chácara</option>
                                                 <option value="Bilac">Bilac</option>
@@ -603,6 +666,7 @@
             CLOSINGS: 'mbexpress_v4_closings',
             RATES: 'mbexpress_v4_rates',
             EXTRAS: 'mbexpress_v4_extras',
+            COURIER_EXTRAS: 'mbexpress_v4_courier_extras',
             SENT_CLOSINGS: 'mbexpress_v4_sent_closings',
             SESSION: 'mbexpress_v4_session'
         };
@@ -715,6 +779,7 @@
             if (!localStorage.getItem(STORAGE_KEYS.CLOSINGS)) safeSetJSON(STORAGE_KEYS.CLOSINGS, {});
             if (!localStorage.getItem(STORAGE_KEYS.RATES)) safeSetJSON(STORAGE_KEYS.RATES, {});
             if (!localStorage.getItem(STORAGE_KEYS.EXTRAS)) safeSetJSON(STORAGE_KEYS.EXTRAS, {});
+            if (!localStorage.getItem(STORAGE_KEYS.COURIER_EXTRAS)) safeSetJSON(STORAGE_KEYS.COURIER_EXTRAS, []);
             if (!localStorage.getItem(STORAGE_KEYS.SENT_CLOSINGS)) safeSetJSON(STORAGE_KEYS.SENT_CLOSINGS, {});
         }
 
@@ -730,6 +795,8 @@
         const saveRates = (d) => safeSetJSON(STORAGE_KEYS.RATES, d);
         const getExtras = () => safeGetJSON(STORAGE_KEYS.EXTRAS, {});
         const saveExtras = (d) => safeSetJSON(STORAGE_KEYS.EXTRAS, d);
+        const getCourierExtras = () => safeGetJSON(STORAGE_KEYS.COURIER_EXTRAS, []);
+        const saveCourierExtras = (d) => safeSetJSON(STORAGE_KEYS.COURIER_EXTRAS, d);
         const getSentClosings = () => safeGetJSON(STORAGE_KEYS.SENT_CLOSINGS, {});
         const saveSentClosings = (d) => safeSetJSON(STORAGE_KEYS.SENT_CLOSINGS, d);
         const getCompanyRate = (company) => {
@@ -967,9 +1034,69 @@
             if (searchInput) searchInput.value = '';
             filterCourierCompanies();
             document.getElementById('courier-date').value = end;
+            const extraDateEl = document.getElementById('courier-extra-date');
+            if (extraDateEl) extraDateEl.value = end;
             document.getElementById('courier-filter-start').value = start;
             document.getElementById('courier-filter-end').value = end;
             renderCourierList();
+        }
+
+        function toggleCourierCustomExtraLocation() {
+            const sel = document.getElementById('courier-extra-location');
+            const wrap = document.getElementById('courier-extra-custom-wrap');
+            if (!sel || !wrap) return;
+            wrap.classList.toggle('hidden', sel.value !== 'Outro');
+        }
+
+        function handleCourierAddExtra(e) {
+            e.preventDefault();
+            const company = document.getElementById('courier-company')?.value || '';
+            const date = document.getElementById('courier-extra-date')?.value;
+            const locSel = document.getElementById('courier-extra-location')?.value || 'Coroados';
+            const customName = document.getElementById('courier-extra-custom-name')?.value.trim();
+            const qty = Math.max(1, parseInt(document.getElementById('courier-extra-qty')?.value || '1', 10));
+            const value = parseFloat(document.getElementById('courier-extra-value')?.value || '0');
+
+            const label = locSel === 'Outro' ? customName : locSel;
+            if (!date || !label) {
+                showToast('Informe a data e o local do extra.', 'error');
+                return;
+            }
+            if (isNaN(value) || value <= 0) {
+                showToast('Informe um valor válido para o extra.', 'error');
+                return;
+            }
+
+            const list = getCourierExtras();
+            list.push({
+                id: String(Date.now()),
+                user: currentUser.username,
+                company,
+                date,
+                label,
+                qty,
+                value
+            });
+            saveCourierExtras(list);
+
+            document.getElementById('courier-extra-qty').value = '1';
+            document.getElementById('courier-extra-value').value = '';
+            const customInput = document.getElementById('courier-extra-custom-name');
+            if (customInput) customInput.value = '';
+
+            showToast(`Extra salvo: ${qty} ${label}`, 'success');
+            renderCourierList();
+        }
+
+        function removeCourierExtra(extraId) {
+            const list = getCourierExtras().filter(item => item.id !== extraId);
+            saveCourierExtras(list);
+            showToast('Extra removido.', 'info');
+            if (currentUser && currentUser.role === 'admin') {
+                renderAdminReports();
+            } else {
+                renderCourierList();
+            }
         }
 
         function handleCourierAddDelivery(e) {
@@ -1012,6 +1139,37 @@
                     </td>
                 </tr>
             `).join('');
+
+            // Render Courier Extras in the selected period
+            const extrasListEl = document.getElementById('courier-extras-list');
+            const extrasBadgeEl = document.getElementById('courier-extras-total-badge');
+            if (extrasListEl && extrasBadgeEl) {
+                const myExtras = getCourierExtras()
+                    .filter(item => item.user === currentUser.username)
+                    .filter(item => (!start || item.date >= start) && (!end || item.date <= end))
+                    .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+                const totalEx = myExtras.reduce((s, item) => s + Number(item.value || 0), 0);
+                extrasBadgeEl.textContent = `R$ ${formatBRL(totalEx)}`;
+                if (myExtras.length === 0) {
+                    extrasListEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Nenhum extra lançado neste período.</p>`;
+                } else {
+                    extrasListEl.innerHTML = myExtras.map(item => `
+                        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/80 text-xs">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="px-2 py-0.5 rounded-md bg-amber-200/70 text-amber-900 font-bold shrink-0">${formatDateShortBR(item.date)}</span>
+                                <span class="font-bold text-slate-800 truncate">${Number(item.qty) || 1} ${item.label}</span>
+                                ${item.company ? `<span class="text-slate-500 truncate">(${item.company})</span>` : ''}
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <span class="font-extrabold text-amber-700">R$ ${formatBRL(item.value)}</span>
+                                <button type="button" onclick="removeCourierExtra('${item.id}')" class="p-1 rounded-lg text-red-500 hover:bg-red-100 transition" title="Remover extra">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            }
             lucide.createIcons();
         }
 
@@ -1076,7 +1234,13 @@
             });
             if (tab === 'reports' && currentUser.role === 'admin') { populateUserSelect('rep-filter-user', true); populateCompanySelect('rep-filter-company', true); renderAdminReports(); }
             if (tab === 'index' && currentUser.role === 'admin') renderAdminIndex();
-            if (tab === 'closing' && currentUser.role === 'admin') { populateCompanySelect('cls-company', false); renderAdminClosing(); }
+            if (tab === 'closing' && currentUser.role === 'admin') {
+                populateCompanySelect('cls-company', false);
+                const clsSearch = document.getElementById('cls-company-search');
+                if (clsSearch) clsSearch.value = '';
+                filterClosingCompanies();
+                renderAdminClosing();
+            }
             if (tab === 'manage') renderAdminManage();
             lucide.createIcons();
         }
@@ -1117,6 +1281,39 @@
                     </td>
                 </tr>
             `).join('');
+
+            // Render Courier Extras in Admin Reports
+            const adminExList = document.getElementById('admin-courier-extras-list');
+            const adminExBadge = document.getElementById('admin-courier-extras-badge');
+            if (adminExList && adminExBadge) {
+                const filteredExtras = getCourierExtras()
+                    .filter(item => (!start || item.date >= start) && (!end || item.date <= end))
+                    .filter(item => !user || item.user === user)
+                    .filter(item => !company || item.company === company)
+                    .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+                const totalExVal = filteredExtras.reduce((s, item) => s + Number(item.value || 0), 0);
+                adminExBadge.textContent = `R$ ${formatBRL(totalExVal)}`;
+                if (filteredExtras.length === 0) {
+                    adminExList.innerHTML = `<p class="text-xs text-slate-400 text-center py-3">Nenhum extra lançado pelos motoboys neste filtro.</p>`;
+                } else {
+                    adminExList.innerHTML = filteredExtras.map(item => `
+                        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/80 text-xs">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="px-2 py-0.5 rounded-md bg-amber-200/70 text-amber-900 font-bold shrink-0">${formatDateShortBR(item.date)}</span>
+                                <span class="px-2 py-0.5 rounded-md bg-white border border-amber-200 text-slate-700 font-bold shrink-0">${usersMap[item.user] || item.user}</span>
+                                <span class="font-bold text-slate-800 truncate">${Number(item.qty) || 1} ${item.label}</span>
+                                ${item.company ? `<span class="text-slate-500 truncate">(${item.company})</span>` : ''}
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <span class="font-extrabold text-amber-700">R$ ${formatBRL(item.value)}</span>
+                                <button type="button" onclick="removeCourierExtra('${item.id}')" class="p-1 rounded-lg text-red-500 hover:bg-red-100 transition" title="Remover extra">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            }
             lucide.createIcons();
         }
 
@@ -1237,6 +1434,95 @@
         /* =====================================================================
            ADMIN TAB 3: FECHAMENTO, AUDITORIA & EXTRAS
         ===================================================================== */
+        function filterClosingCompanies() {
+            const input = document.getElementById('cls-company-search');
+            const clearBtn = document.getElementById('cls-company-search-clear');
+            const meta = document.getElementById('cls-company-search-meta');
+            const resultsBox = document.getElementById('cls-company-results');
+            const selectEl = document.getElementById('cls-company');
+            if (!input || !selectEl) return;
+
+            const rawQuery = input.value;
+            const query = normalizeSearchText(rawQuery);
+            const allCompanies = getCompanies().sort((a, b) => a.localeCompare(b));
+            const filtered = query
+                ? allCompanies.filter(c => normalizeSearchText(c).includes(query))
+                : allCompanies;
+
+            if (clearBtn) clearBtn.classList.toggle('hidden', rawQuery.length === 0);
+
+            const prevVal = selectEl.value;
+            if (filtered.length === 0) {
+                selectEl.innerHTML = `<option value="">Nenhuma empresa encontrada</option>`;
+                selectEl.value = '';
+            } else {
+                selectEl.innerHTML = filtered.map(c => `<option value="${c}">${c}</option>`).join('');
+                if (prevVal && filtered.includes(prevVal)) {
+                    selectEl.value = prevVal;
+                } else {
+                    selectEl.value = filtered[0];
+                }
+            }
+
+            if (meta && resultsBox) {
+                if (!query) {
+                    meta.classList.add('hidden');
+                    resultsBox.classList.add('hidden');
+                    resultsBox.innerHTML = '';
+                } else {
+                    meta.classList.remove('hidden');
+                    meta.innerHTML = filtered.length === 0
+                        ? `<span class="text-red-500 font-semibold">Nenhuma empresa encontrada</span>`
+                        : `<span>${filtered.length} de ${allCompanies.length} encontrada(s)</span><span class="text-brand-600 font-medium">Clique</span>`;
+
+                    if (filtered.length === 0) {
+                        resultsBox.classList.add('hidden');
+                        resultsBox.innerHTML = '';
+                    } else {
+                        resultsBox.classList.remove('hidden');
+                        resultsBox.innerHTML = filtered.map(c => {
+                            const escaped = c.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                            return `<button type="button" onclick="selectClosingCompany('${escaped}')"
+                                class="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 hover:bg-blue-50 hover:text-brand-700 flex items-center justify-between transition">
+                                <span>${c}</span>
+                                <i data-lucide="check" class="w-3.5 h-3.5 text-brand-500 ${selectEl.value === c ? 'opacity-100' : 'opacity-0'}"></i>
+                            </button>`;
+                        }).join('');
+                    }
+                }
+            }
+            lucide.createIcons();
+        }
+
+        function selectClosingCompany(companyName) {
+            const selectEl = document.getElementById('cls-company');
+            const input = document.getElementById('cls-company-search');
+            const meta = document.getElementById('cls-company-search-meta');
+            const resultsBox = document.getElementById('cls-company-results');
+            if (!selectEl) return;
+
+            populateCompanySelect('cls-company', false);
+            selectEl.value = companyName;
+            if (input) input.value = '';
+            const clearBtn = document.getElementById('cls-company-search-clear');
+            if (clearBtn) clearBtn.classList.add('hidden');
+            if (meta) meta.classList.add('hidden');
+            if (resultsBox) {
+                resultsBox.classList.add('hidden');
+                resultsBox.innerHTML = '';
+            }
+            renderAdminClosing();
+        }
+
+        function clearClosingCompanySearch() {
+            const input = document.getElementById('cls-company-search');
+            if (input) {
+                input.value = '';
+                input.focus();
+            }
+            filterClosingCompanies();
+        }
+
         function getClosingPeriodKey(company, start, end) {
             return `${company}__${start}__${end}`;
         }
