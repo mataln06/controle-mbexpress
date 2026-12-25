@@ -1,571 +1,1934 @@
 <!DOCTYPE html>
-<html lang="pt-BR" class="dark">
+<html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MBEXPRESS - Sistema de Controle de Entregas</title>
-  
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            brand: {
-              50: '#fffbeb',
-              100: '#fef3c7',
-              200: '#fde68a',
-              300: '#fcd34d',
-              400: '#fbbf24',
-              500: '#f59e0b',
-              600: '#d97706',
-              700: '#b45309',
-              800: '#92400e',
-              900: '#78350f',
-            },
-            dark: {
-              bg: '#0f172a',
-              card: '#1e293b',
-              border: '#334155',
-              input: '#0f172a',
-              hover: '#334155'
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MBEXPRESS — Gestão de Entregas & Fechamento</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            800: '#1e40af',
+                            900: '#0f172a',
+                        }
+                    }
+                }
             }
-          }
         }
-      }
-    }
-  </script>
-
-  <!-- React & ReactDOM CDN -->
-  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
-  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
-
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-
-  <style>
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #0f172a; }
-    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
-    ::-webkit-scrollbar-thumb:hover { background: #d97706; }
-    body {
-      background-color: #0f172a;
-      color: #f8fafc;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      user-select: none;
-    }
-  </style>
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .fade-in { animation: fadeIn 0.2s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
 </head>
-<body class="bg-dark-bg text-slate-100 min-h-screen">
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
-  <div id="root"></div>
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-  <script>
-    const e = React.createElement;
-    const { useState, useEffect, useMemo } = React;
+    <!-- Custom Confirm Modal -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 fade-in">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Confirmar</h3>
+            </div>
+            <p id="confirm-message" class="text-slate-600 text-sm mb-6">Tem certeza?</p>
+            <div class="flex justify-end gap-3">
+                <button onclick="closeConfirmModal(false)" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Cancelar</button>
+                <button onclick="closeConfirmModal(true)" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-red-600 hover:bg-red-700 transition">Confirmar</button>
+            </div>
+        </div>
+    </div>
 
-    // Default Seed Data
-    const INITIAL_DRIVERS = Array.from({ length: 10 }, (_, i) => ({
-      id: `${i + 1}`,
-      name: ['Carlos Silva', 'João Santos', 'Marcos Oliveira', 'Ana Souza', 'Lucas Pereira', 'Fernando Costa', 'Rafael Lima', 'Bruno Alves', 'Gabriel Rocha', 'Diego Martins'][i],
-      pin: '1234',
-      active: true
-    }));
+    <!-- Edit Delivery Modal -->
+    <div id="edit-delivery-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="edit-3" class="w-5 h-5 text-brand-600"></i> Editar Lançamento
+                </h3>
+                <button onclick="closeEditDeliveryModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="saveEditedDelivery(event)" class="space-y-4">
+                <input type="hidden" id="edit-del-id">
+                <div id="edit-del-user-wrap">
+                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Motoboy</label>
+                    <select id="edit-del-user" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 outline-none text-sm"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Empresa / Estabelecimento</label>
+                    <select id="edit-del-company" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 outline-none text-sm"></select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Data</label>
+                        <input type="date" id="edit-del-date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 outline-none text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Nº de Entregas</label>
+                        <input type="number" id="edit-del-qty" min="1" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 outline-none text-sm">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeEditDeliveryModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 transition shadow-sm">Salvar Alterações</button>
+                </div>
+            </form>
+        </div>
+    </div>
 
-    const INITIAL_STORES = [
-      { id: '1', name: 'Sartis Burguer' },
-      { id: '2', name: 'Frango da Sogra' },
-      { id: '3', name: 'Pizzaria da Gi' },
-      { id: '4', name: 'Yasushi' },
-      { id: '5', name: 'Kassab´s' }
-      { id: '6', name: 'Malie Poke' }
-    ];
+    <!-- Breakdown Modal for Discrepancy Audit -->
+    <div id="breakdown-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 fade-in">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="users" class="w-5 h-5 text-brand-600"></i> Detalhe dos Motoboys
+                </h3>
+                <button onclick="closeBreakdownModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p id="breakdown-subtitle" class="text-xs text-slate-500 mb-4"></p>
+            <div id="breakdown-list" class="space-y-2 max-h-64 overflow-y-auto"></div>
+            <div class="mt-5 flex justify-end">
+                <button onclick="closeBreakdownModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Fechar</button>
+            </div>
+        </div>
+    </div>
 
-    const getTodayStr = () => new Date().toISOString().split('T')[0];
-    const getSevenDaysAgoStr = () => {
-      const d = new Date();
-      d.setDate(d.getDate() - 6);
-      return d.toISOString().split('T')[0];
-    };
+    <!-- ==================== LOGIN VIEW ==================== -->
+    <div id="login-view" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900">
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-6 sm:p-8 fade-in">
+            <div class="text-center mb-6">
+                <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">MB<span class="text-brand-600">EXPRESS</span></h1>
+                <p class="text-sm text-slate-500 mt-1">Relatórios de Entregas & Fechamento</p>
+            </div>
 
-    const INITIAL_REPORTS = [
-      {
-        id: 'rep-101',
-        driverId: '1',
-        driverName: 'Zé do Grau',
-        date: getTodayStr(),
-        items: [
-         
-        ],
-        totalCount: ,
-        totalValue: ,
-        obs: 'Entregas extras.',
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: 'rep-102',
-        driverId: '2',
-        driverName: 'João Santos',
-        date: getTodayStr(),
-        items: [
-          { storeId: '1', storeName: 'Burguer King - Centro', count: 10, value: 120.00 },
-          { storeId: '3', storeName: 'Pizzaria Bella Napoli', count: 15, value: 195.00 }
-        ],
-        totalCount: 25,
-        totalValue: 315.00,
-        obs: 'Turno finalizado.',
-        createdAt: new Date().toISOString()
-      }
-    ];
+            <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Usuário</label>
+                    <div class="relative">
+                        <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="login-username" required autocomplete="username"
+                            class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 outline-none text-sm transition">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Senha</label>
+                    <div class="relative">
+                        <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="password" id="login-password" required autocomplete="current-password"
+                            class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 outline-none text-sm transition">
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-bold text-sm shadow-lg shadow-blue-600/25 transition flex items-center justify-center gap-2">
+                    <i data-lucide="log-in" class="w-4 h-4"></i> Entrar
+                </button>
+            </form>
+        </div>
+    </div>
 
-    const INITIAL_OFFICIAL_RECORDS = {
-      [`1_${getTodayStr()}`]: { officialCount: 22, officialValue: 264.00 }
-    };
+    <!-- ==================== MAIN APP SHELL ==================== -->
+    <div id="app-view" class="hidden flex-1 flex flex-col">
+        <!-- Navbar -->
+        <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div>
+                        <span class="font-extrabold tracking-tight text-white text-lg">MB<span class="text-blue-400">EXPRESS</span></span>
+                        <span id="nav-role-badge" class="ml-2 hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold"></span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="text-right hidden sm:block">
+                        <p id="nav-user-name" class="text-sm font-bold text-white leading-tight"></p>
+                        <p id="nav-user-sub" class="text-xs text-slate-400 leading-tight"></p>
+                    </div>
+                    <button onclick="logout()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-red-200 bg-red-900/40 hover:bg-red-800/60 border border-red-700/50 transition">
+                        <i data-lucide="log-out" class="w-4 h-4"></i> <span class="hidden sm:inline">Sair</span>
+                    </button>
+                </div>
+            </div>
+        </header>
 
-    const formatBRL = (val) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val || 0);
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
-    const formatDateBR = (dateStr) => {
-      if (!dateStr) return '';
-      const parts = dateStr.split('-');
-      return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : dateStr;
-    };
+            <!-- ========== COURIER VIEW ========== -->
+            <div id="courier-view" class="hidden space-y-6 fade-in">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Registration Form -->
+                    <div class="lg:col-span-5">
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                            <div class="flex items-center gap-2.5 mb-5">
+                                <div class="w-9 h-9 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
+                                    <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h2 class="text-base font-bold text-slate-900">Cadastrar Entregas</h2>
+                                    <p class="text-xs text-slate-500">Selecione a empresa, o dia e o nº de entregas.</p>
+                                </div>
+                            </div>
 
-    const formatDateShort = (dateStr) => {
-      if (!dateStr) return '';
-      const parts = dateStr.split('-');
-      return parts.length === 3 ? `${parts[2]}/${parts[1]}` : dateStr;
-    };
+                            <form onsubmit="handleCourierAddDelivery(event)" class="space-y-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Empresa / Estabelecimento</label>
+                                    <!-- Searchable filter for establishments (Courier view) -->
+                                    <div class="relative mb-2">
+                                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                        <input type="text" id="courier-company-search" oninput="filterCourierCompanies()" placeholder="Pesquisar estabelecimento..."
+                                            autocomplete="off"
+                                            class="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 outline-none text-sm transition">
+                                        <button type="button" id="courier-company-search-clear" onclick="clearCourierCompanySearch()" title="Limpar pesquisa"
+                                            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition">
+                                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                    </div>
+                                    <div id="courier-company-search-meta" class="hidden flex items-center justify-between text-[11px] text-slate-500 mb-1.5 px-1"></div>
+                                    <div id="courier-company-results" class="hidden mb-2 max-h-40 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-sm divide-y divide-slate-100"></div>
+                                    <select id="courier-company" required class="w-full px-3.5 py-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 outline-none text-sm"></select>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Dia</label>
+                                        <input type="date" id="courier-date" required class="w-full px-3.5 py-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 outline-none text-sm">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Nº de Entregas</label>
+                                        <input type="number" id="courier-qty" min="1" placeholder="Ex: 10" required class="w-full px-3.5 py-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-brand-500 outline-none text-sm">
+                                    </div>
+                                </div>
+                                <button type="submit" class="w-full py-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md shadow-blue-600/20 transition flex items-center justify-center gap-2">
+                                    <i data-lucide="save" class="w-4 h-4"></i> Salvar Lançamento
+                                </button>
+                            </form>
+                        </div>
+                    </div>
 
-    const generateDateRange = (startStr, endStr) => {
-      const dates = [];
-      if (!startStr || !endStr) return dates;
-      let curr = new Date(startStr + 'T00:00:00');
-      const end = new Date(endStr + 'T00:00:00');
-      if (curr > end) return [startStr];
-      while (curr <= end) {
-        dates.push(curr.toISOString().split('T')[0]);
-        curr.setDate(curr.getDate() + 1);
-      }
-      return dates;
-    };
+                    <!-- Courier's Own Deliveries -->
+                    <div class="lg:col-span-7">
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                                <div>
+                                    <h2 class="text-base font-bold text-slate-900">Meus Lançamentos</h2>
+                                    <p class="text-xs text-slate-500">Você pode editar ou excluir seus registros.</p>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <input type="date" id="courier-filter-start" onchange="renderCourierList()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-slate-50 outline-none">
+                                    <span class="text-slate-400 text-xs">até</span>
+                                    <input type="date" id="courier-filter-end" onchange="renderCourierList()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-slate-50 outline-none">
+                                </div>
+                            </div>
 
-    // Main App Component
-    function App() {
-      const [drivers, setDrivers] = useState(() => JSON.parse(localStorage.getItem('mbexpress_drivers')) || INITIAL_DRIVERS);
-      const [stores, setStores] = useState(() => JSON.parse(localStorage.getItem('mbexpress_stores')) || INITIAL_STORES);
-      const [reports, setReports] = useState(() => JSON.parse(localStorage.getItem('mbexpress_reports')) || INITIAL_REPORTS);
-      const [officialRecords, setOfficialRecords] = useState(() => JSON.parse(localStorage.getItem('mbexpress_official_map')) || INITIAL_OFFICIAL_RECORDS);
-      const [userSession, setUserSession] = useState(() => JSON.parse(localStorage.getItem('mbexpress_session')) || null);
-      const [activeTab, setActiveTab] = useState('new_report');
+                            <div class="mb-4 p-3.5 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between">
+                                <span class="text-xs font-bold text-blue-800">Total no período selecionado</span>
+                                <span id="courier-period-total" class="text-xl font-extrabold text-blue-700">0</span>
+                            </div>
 
-      useEffect(() => { localStorage.setItem('mbexpress_drivers', JSON.stringify(drivers)); }, [drivers]);
-      useEffect(() => { localStorage.setItem('mbexpress_stores', JSON.stringify(stores)); }, [stores]);
-      useEffect(() => { localStorage.setItem('mbexpress_reports', JSON.stringify(reports)); }, [reports]);
-      useEffect(() => { localStorage.setItem('mbexpress_official_map', JSON.stringify(officialRecords)); }, [officialRecords]);
-      useEffect(() => { localStorage.setItem('mbexpress_session', JSON.stringify(userSession)); }, [userSession]);
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-sm">
+                                    <thead>
+                                        <tr class="border-b border-slate-200 text-xs font-bold text-slate-400 uppercase">
+                                            <th class="pb-3 pr-3">Data</th>
+                                            <th class="pb-3 pr-3">Estabelecimento</th>
+                                            <th class="pb-3 px-2 text-right">Qtd</th>
+                                            <th class="pb-3 pl-2 text-right">Ações</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="courier-deliveries-tbody" class="divide-y divide-slate-100"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
-      useEffect(() => {
-        if (userSession?.role === 'admin') setActiveTab('reconciliation');
-        else if (userSession?.role === 'driver') setActiveTab('new_report');
-      }, [userSession?.role]);
+            <!-- ========== ADMIN (MASTER) VIEW ========== -->
+            <div id="admin-view" class="hidden space-y-6 fade-in">
+                <!-- Tabs -->
+                <div class="bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm flex overflow-x-auto gap-1">
+                    <button onclick="switchAdminTab('reports')" id="tab-btn-reports" class="admin-tab-btn flex-1 min-w-[160px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-bold transition whitespace-nowrap">
+                        <i data-lucide="file-text" class="w-4 h-4"></i> Relatórios / Lançamentos
+                    </button>
+                    <button onclick="switchAdminTab('index')" id="tab-btn-index" class="admin-tab-btn flex-1 min-w-[160px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-bold transition whitespace-nowrap">
+                        <i data-lucide="grid-3x3" class="w-4 h-4"></i> Indexação por Período
+                    </button>
+                    <button onclick="switchAdminTab('closing')" id="tab-btn-closing" class="admin-tab-btn flex-1 min-w-[160px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-bold transition whitespace-nowrap">
+                        <i data-lucide="check-square" class="w-4 h-4"></i> Fechamento por Empresa
+                    </button>
+                    <button onclick="switchAdminTab('manage')" id="tab-btn-manage" class="admin-tab-btn flex-1 min-w-[130px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-bold transition whitespace-nowrap">
+                        <i data-lucide="settings" class="w-4 h-4"></i> Cadastros
+                    </button>
+                </div>
 
-      useEffect(() => {
-        if (window.lucide) window.lucide.createIcons();
-      });
+                <!-- TAB 1: RELATÓRIOS / LANÇAMENTOS -->
+                <section id="admin-tab-reports" class="space-y-4">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Data Inicial</label>
+                                <input type="date" id="rep-filter-start" onchange="renderAdminReports()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Data Final</label>
+                                <input type="date" id="rep-filter-end" onchange="renderAdminReports()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Motoboy</label>
+                                <select id="rep-filter-user" onchange="renderAdminReports()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-brand-500"></select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Estabelecimento</label>
+                                <select id="rep-filter-company" onchange="renderAdminReports()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-brand-500"></select>
+                            </div>
+                        </div>
 
-      if (!userSession) {
-        return e(LoginScreen, { drivers, onLogin: setUserSession });
-      }
+                        <div class="flex items-center justify-between text-xs text-slate-500 mb-3 px-1">
+                            <span id="rep-count-info">0 registros</span>
+                            <span>Total filtrado: <strong id="rep-total-sum" class="text-slate-900 text-sm">0</strong> entregas</span>
+                        </div>
 
-      return e('div', { className: 'min-h-screen flex flex-col bg-dark-bg text-slate-100 pb-20 md:pb-0' },
-        e('header', { className: 'bg-dark-card border-b border-dark-border px-4 py-3 sticky top-0 z-40 flex items-center justify-between shadow-xl' },
-          e('div', { className: 'flex items-center gap-3' },
-            e('div', { className: 'w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center font-black text-black text-xl tracking-tighter shadow-md border border-brand-400' }, 'MB'),
-            e('div', null,
-              e('h1', { className: 'font-extrabold text-lg sm:text-xl tracking-wider text-white flex items-center gap-1.5' },
-                'MB', e('span', { className: 'text-brand-400' }, 'EXPRESS')
-              ),
-              e('p', { className: 'text-[11px] text-slate-400 flex items-center gap-1' },
-                userSession.role === 'admin' ? 'Painel do Administrador' : `Entregador: ${userSession.name}`
-              )
-            )
-          ),
-          e('button', {
-            onClick: () => setUserSession(null),
-            className: 'flex items-center gap-2 bg-dark-bg hover:bg-slate-800 text-slate-300 hover:text-brand-400 px-3 py-1.5 rounded-xl border border-dark-border text-xs font-semibold transition'
-          }, 'Sair')
-        ),
-        e('div', { className: 'flex-1 flex max-w-7xl w-full mx-auto' },
-          userSession.role === 'admin' && e('aside', { className: 'hidden md:flex flex-col w-64 bg-dark-card border-r border-dark-border p-4 gap-2 shrink-0' },
-            e(SidebarBtn, { id: 'reconciliation', label: 'Batimento Dia a Dia', activeTab, setActiveTab }),
-            e(SidebarBtn, { id: 'all_reports', label: 'Todos os Relatórios', activeTab, setActiveTab }),
-            e(SidebarBtn, { id: 'manage_drivers', label: 'Entregadores', activeTab, setActiveTab }),
-            e(SidebarBtn, { id: 'manage_stores', label: 'Estabelecimentos', activeTab, setActiveTab })
-          ),
-          e('main', { className: 'flex-1 p-4 md:p-6 max-w-6xl mx-auto w-full overflow-x-hidden' },
-            userSession.role === 'driver' && (
-              activeTab === 'new_report' 
-                ? e(NewReportForm, { driver: userSession, stores, onSubmit: (rep) => { setReports([rep, ...reports]); setActiveTab('my_reports'); } })
-                : e(DriverMyReports, { driverId: userSession.id, reports })
-            ),
-            userSession.role === 'admin' && (
-              activeTab === 'reconciliation' ? e(AdminMatrixReconciliation, { reports, stores, officialRecords, setOfficialRecords }) :
-              activeTab === 'all_reports' ? e(AdminGeneralReports, { reports, drivers, setReports }) :
-              activeTab === 'manage_drivers' ? e(AdminManageDrivers, { drivers, setDrivers }) :
-              e(AdminManageStores, { stores, setStores })
-            )
-          )
-        ),
-        e('nav', { className: 'md:hidden fixed bottom-0 left-0 right-0 bg-dark-card border-t border-dark-border px-2 py-2 z-50 flex justify-around items-center' },
-          userSession.role === 'driver' ? [
-            e(NavTabBtn, { key: '1', id: 'new_report', label: 'Novo Envio', activeTab, setActiveTab }),
-            e(NavTabBtn, { key: '2', id: 'my_reports', label: 'Meus Envios', activeTab, setActiveTab })
-          ] : [
-            e(NavTabBtn, { key: '1', id: 'reconciliation', label: 'Batimento', activeTab, setActiveTab }),
-            e(NavTabBtn, { key: '2', id: 'all_reports', label: 'Relatórios', activeTab, setActiveTab }),
-            e(NavTabBtn, { key: '3', id: 'manage_drivers', label: 'Equipe', activeTab, setActiveTab }),
-            e(NavTabBtn, { key: '4', id: 'manage_stores', label: 'Lojas', activeTab, setActiveTab })
-          ]
-        )
-      );
-    }
+                        <div class="overflow-x-auto rounded-xl border border-slate-200">
+                            <table class="w-full text-left text-sm">
+                                <thead class="bg-slate-900 text-white text-xs font-bold uppercase">
+                                    <tr>
+                                        <th class="px-4 py-3">Data</th>
+                                        <th class="px-4 py-3">Motoboy</th>
+                                        <th class="px-4 py-3">Estabelecimento</th>
+                                        <th class="px-4 py-3 text-right">Entregas</th>
+                                        <th class="px-4 py-3 text-right">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-reports-tbody" class="divide-y divide-slate-100 bg-white"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
 
-    function SidebarBtn({ id, label, activeTab, setActiveTab }) {
-      const active = activeTab === id;
-      return e('button', {
-        onClick: () => setActiveTab(id),
-        className: `flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all text-left ${
-          active ? 'bg-brand-600 text-black font-bold shadow-lg' : 'text-slate-300 hover:bg-dark-hover hover:text-white'
-        }`
-      }, label);
-    }
+                <!-- TAB 2: INDEXAÇÃO POR PERÍODO -->
+                <section id="admin-tab-index" class="hidden space-y-5">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                            <div class="flex flex-wrap items-end gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Data Inicial</label>
+                                    <input type="date" id="idx-start" onchange="renderAdminIndex()" class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Data Final</label>
+                                    <input type="date" id="idx-end" onchange="renderAdminIndex()" class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                                </div>
+                            </div>
+                            <button onclick="exportIndexTSV()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition shadow-sm">
+                                <i data-lucide="copy" class="w-4 h-4"></i> Copiar TSV (3 colunas)
+                            </button>
+                        </div>
+                    </div>
 
-    function NavTabBtn({ id, label, activeTab, setActiveTab }) {
-      const active = activeTab === id;
-      return e('button', {
-        onClick: () => setActiveTab(id),
-        className: `flex flex-col items-center py-1 px-2 rounded-lg transition ${active ? 'text-brand-400 font-bold' : 'text-slate-400'}`
-      }, e('span', { className: 'text-xs' }, label));
-    }
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left" id="index-matrix-table"></table>
+                        </div>
+                    </div>
+                </section>
 
-    function LoginScreen({ drivers, onLogin }) {
-      const [loginType, setLoginType] = useState('driver');
-      const [selectedDriverId, setSelectedDriverId] = useState('');
-      const [pin, setPin] = useState('');
-      const [adminPin, setAdminPin] = useState('');
-      const [errorMsg, setErrorMsg] = useState('');
+                <!-- TAB 3: FECHAMENTO POR EMPRESA -->
+                <section id="admin-tab-closing" class="hidden space-y-5">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Empresa / Estabelecimento</label>
+                                <select id="cls-company" onchange="renderAdminClosing()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-semibold outline-none focus:ring-2 focus:ring-brand-500"></select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Data Inicial</label>
+                                <input type="date" id="cls-start" onchange="renderAdminClosing()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Data Final</label>
+                                <input type="date" id="cls-end" onchange="renderAdminClosing()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Valor por Entrega (R$)</label>
+                                <input type="number" id="cls-rate" min="0" step="0.01" placeholder="8.00" oninput="updateClosingRate()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-emerald-700 outline-none focus:ring-2 focus:ring-brand-500">
+                            </div>
+                        </div>
+                    </div>
 
-      const handleDriverLogin = (ev) => {
-        ev.preventDefault();
-        const driver = drivers.find(d => d.id === selectedDriverId);
-        if (driver && driver.pin === pin) {
-          onLogin({ role: 'driver', id: driver.id, name: driver.name });
-        } else {
-          setErrorMsg('PIN Incorreto. (Padrão: 1234)');
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- Discrepancy Audit Table & Extras -->
+                        <div class="lg:col-span-7 space-y-5">
+                            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                                <div class="flex items-center justify-between mb-4">
+                                    <div>
+                                        <h3 class="text-base font-bold text-slate-900">Auditoria Diária</h3>
+                                        <p class="text-xs text-slate-500">Compara automaticamente o fechamento com os motoboys.</p>
+                                    </div>
+                                    <span id="cls-alert-summary" class="text-xs font-bold px-3 py-1 rounded-full"></span>
+                                </div>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-sm text-left">
+                                        <thead class="text-xs font-bold text-slate-500 uppercase border-b border-slate-200">
+                                            <tr>
+                                                <th class="pb-3 pr-2">Data</th>
+                                                <th class="pb-3 px-2 text-center">Motoboys</th>
+                                                <th class="pb-3 px-2 text-center">Fechamento (Oficial)</th>
+                                                <th class="pb-3 pl-2 text-right">Status / Erro</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="cls-audit-tbody" class="divide-y divide-slate-100"></tbody>
+                                        <tfoot id="cls-audit-tfoot" class="border-t-2 border-slate-200 bg-slate-50 font-bold"></tfoot>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Extras Section inside Closing -->
+                            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                                <div class="flex items-center justify-between mb-4">
+                                    <div class="flex items-center gap-2.5">
+                                        <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                                            <i data-lucide="map-pin" class="w-4 h-4"></i>
+                                        </div>
+                                        <div>
+                                            <h3 class="text-base font-bold text-slate-900">Extras do Fechamento</h3>
+                                            <p class="text-xs text-slate-500">Entregas em outras cidades (Coroados, Braúna, etc.) ou taxas extras.</p>
+                                        </div>
+                                    </div>
+                                    <span id="cls-extras-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">R$ 0,00</span>
+                                </div>
+
+                                <form onsubmit="handleAddExtra(event)" class="space-y-3 mb-4">
+                                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                                        <div class="sm:col-span-3">
+                                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Data</label>
+                                            <input type="date" id="extraDateInput" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-amber-500">
+                                        </div>
+                                        <div class="sm:col-span-3">
+                                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Local / Tipo</label>
+                                            <select id="extra-location" onchange="toggleCustomExtraLocation()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-amber-500">
+                                                <option value="Coroados">Coroados</option>
+                                                <option value="Braúna">Braúna</option>
+                                                <option value="SpeedPark">SpeedPark</option>
+                                                <option value="Chácara">Chácara</option>
+                                                <option value="Bilac">Bilac</option>
+                                                <option value="Glicério">Glicério</option>
+                                                <option value="Outro">Outro...</option>
+                                            </select>
+                                        </div>
+                                        <div class="sm:col-span-2">
+                                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Qtd</label>
+                                            <input type="number" id="extraQtyInput" min="1" value="1" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-amber-500">
+                                        </div>
+                                        <div class="sm:col-span-2">
+                                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Valor (R$)</label>
+                                            <input type="number" id="extra-value" min="0.01" step="0.01" placeholder="15.00" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-amber-700 outline-none focus:ring-2 focus:ring-amber-500">
+                                        </div>
+                                        <div class="sm:col-span-2 flex items-end">
+                                            <button type="submit" class="w-full py-2 px-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition shadow-sm flex items-center justify-center gap-1 h-[38px]">
+                                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div id="extra-custom-wrap" class="hidden">
+                                        <input type="text" id="extra-custom-name" placeholder="Digite o local ou descrição do extra" class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-amber-50/50 text-sm outline-none focus:ring-2 focus:ring-amber-500">
+                                    </div>
+                                </form>
+
+                                <div id="cls-extras-list" class="space-y-2 max-h-48 overflow-y-auto"></div>
+                            </div>
+                        </div>
+
+                        <!-- Summary Card & WhatsApp Text Generator -->
+                        <div class="lg:col-span-5 space-y-5">
+                            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                                <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Resumo do Fechamento</h3>
+                                <div class="space-y-2 text-sm">
+                                    <div class="flex items-center justify-between">
+                                        <span id="cls-sum-deliveries-label" class="text-slate-600">Entregas (0 × R$ 8,00)</span>
+                                        <span id="cls-sum-deliveries-val" class="font-bold text-slate-800">R$ 0,00</span>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-slate-600">Total de Extras</span>
+                                        <span id="cls-sum-extras-val" class="font-bold text-amber-600">R$ 0,00</span>
+                                    </div>
+                                    <div class="pt-2 border-t border-slate-200 flex items-center justify-between">
+                                        <span class="font-extrabold text-slate-900">TOTAL GERAL</span>
+                                        <span id="cls-sum-grand-val" class="text-lg font-extrabold text-emerald-600">R$ 0,00</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col">
+                                <div class="flex items-center justify-between mb-3">
+                                    <div>
+                                        <h3 class="text-base font-bold text-slate-900">Texto para WhatsApp</h3>
+                                        <p class="text-xs text-slate-500">Padrão oficial com tabulações.</p>
+                                    </div>
+                                    <button onclick="copyClosingText()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition shadow-sm">
+                                        <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar Texto
+                                    </button>
+                                </div>
+                                <textarea id="cls-generated-text" readonly class="flex-1 min-h-[290px] w-full p-4 rounded-xl bg-slate-900 text-emerald-300 border border-slate-700 text-xs font-mono leading-relaxed focus:outline-none resize-none whitespace-pre"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- BATCH / INDIVIDUAL QUEUE FOR WHATSAPP GROUP -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                            <div class="flex items-start gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                                    <i data-lucide="send" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <h3 class="text-base font-bold text-slate-900">Lote / Todos para o Grupo</h3>
+                                        <span id="batch-progress-badge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800">0 / 0 enviados</span>
+                                    </div>
+                                    <p class="text-xs text-slate-500 mt-0.5">Envie cada fechamento individual rapidamente para o grupo do WhatsApp sem perder o controle.</p>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" onclick="copyAllBatchClosings()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                                    <i data-lucide="layers" class="w-4 h-4"></i> Copiar TODOS
+                                </button>
+                                <button type="button" onclick="confirmResetBatchSent()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold transition">
+                                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Resetar Status
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Progress Bar -->
+                        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                            <div id="batch-progress-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+
+                        <!-- Primary Sequential Action Button + Filter Toggle -->
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <button type="button" onclick="copyNextPendingClosing()" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-sm font-extrabold shadow-lg shadow-emerald-600/25 transition">
+                                <i data-lucide="fast-forward" class="w-5 h-5"></i> Copiar Próximo Pendente
+                            </button>
+
+                            <div class="inline-flex bg-slate-100 p-1 rounded-xl gap-1 self-start sm:self-auto">
+                                <button type="button" onclick="setBatchFilter('pending')" id="batch-filter-pending" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition bg-white text-slate-900 shadow-sm">Pendentes</button>
+                                <button type="button" onclick="setBatchFilter('sent')" id="batch-filter-sent" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900">Enviados</button>
+                                <button type="button" onclick="setBatchFilter('all')" id="batch-filter-all" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900">Todos</button>
+                            </div>
+                        </div>
+
+                        <!-- Individual Company Cards Queue -->
+                        <div id="batch-queue-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 max-h-[520px] overflow-y-auto pr-1"></div>
+                    </div>
+                </section>
+
+                <!-- TAB 4: CADASTROS (EMPRESAS & MOTOBOYS) -->
+                <section id="admin-tab-manage" class="hidden space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- Manage Couriers -->
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                            <div class="flex items-center gap-2.5 mb-4">
+                                <div class="w-9 h-9 rounded-xl bg-blue-50 text-brand-600 flex items-center justify-center">
+                                    <i data-lucide="users" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-base font-bold text-slate-900">Motoboys / Funcionários</h3>
+                                    <p class="text-xs text-slate-500">Cadastre logins e altere senhas.</p>
+                                </div>
+                            </div>
+                            <form onsubmit="handleAddUser(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-4">
+                                <input type="text" id="new-user-name" required placeholder="Login (ex: joao)" class="sm:col-span-5 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                                <input type="text" id="new-user-pass" required placeholder="Senha" class="sm:col-span-4 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                                <button type="submit" class="sm:col-span-3 py-2 px-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition shadow-sm">Adicionar</button>
+                            </form>
+                            <div id="manage-users-list" class="divide-y divide-slate-100 max-h-80 overflow-y-auto"></div>
+                        </div>
+
+                        <!-- Manage Companies -->
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                            <div class="flex items-center gap-2.5 mb-4">
+                                <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                    <i data-lucide="store" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-base font-bold text-slate-900">Empresas / Estabelecimentos</h3>
+                                    <p class="text-xs text-slate-500">Taxa padrão: R$ 8,00 por entrega.</p>
+                                </div>
+                            </div>
+                            <form onsubmit="handleAddCompany(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-4">
+                                <input type="text" id="new-company-name" required placeholder="Nome da empresa" class="sm:col-span-6 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+                                <input type="number" id="new-company-rate" min="0" step="0.01" placeholder="Taxa (8.00)" class="sm:col-span-3 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+                                <button type="submit" class="sm:col-span-3 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm">Adicionar</button>
+                            </form>
+                            <div id="manage-companies-list" class="divide-y divide-slate-100 max-h-80 overflow-y-auto"></div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        /* =====================================================================
+           STORAGE KEYS, CONSTANTS & SAFE HELPERS
+        ===================================================================== */
+        const STORAGE_KEYS = {
+            USERS: 'mbexpress_v4_users',
+            COMPANIES: 'mbexpress_v4_companies',
+            DELIVERIES: 'mbexpress_v4_deliveries',
+            CLOSINGS: 'mbexpress_v4_closings',
+            RATES: 'mbexpress_v4_rates',
+            EXTRAS: 'mbexpress_v4_extras',
+            SENT_CLOSINGS: 'mbexpress_v4_sent_closings',
+            SESSION: 'mbexpress_v4_session'
+        };
+
+        const DEFAULT_RATE = 8.00;
+        let currentUser = null;
+        let confirmCallback = null;
+        let batchFilterMode = 'pending';
+
+        function safeGetJSON(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                if (!raw) return fallback;
+                const parsed = JSON.parse(raw);
+                return parsed === null || parsed === undefined ? fallback : parsed;
+            } catch (err) {
+                return fallback;
+            }
         }
-      };
 
-      const handleAdminLogin = (ev) => {
-        ev.preventDefault();
-        if (adminPin === '248877' || adminPin === '8888') {
-          onLogin({ role: 'admin', id: 'admin', name: 'Administrador MBEXPRESS' });
-        } else {
-          setErrorMsg('Senha Master Incorreta. (Padrão: 248877)');
+        function safeSetJSON(key, val) {
+            try {
+                localStorage.setItem(key, JSON.stringify(val));
+            } catch (err) {
+                showToast('Erro ao salvar dados no navegador.', 'error');
+            }
         }
-      };
 
-      return e('div', { className: 'min-h-screen flex items-center justify-center p-4 bg-dark-bg' },
-        e('div', { className: 'bg-dark-card border border-dark-border rounded-2xl w-full max-w-md p-6 shadow-2xl relative' },
-          e('div', { className: 'text-center mb-8' },
-            e('div', { className: 'inline-flex w-16 h-16 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 items-center justify-center font-black text-black text-3xl mb-3 border border-brand-400' }, 'MB'),
-            e('h1', { className: 'text-2xl font-black text-white' }, 'MB', e('span', { className: 'text-brand-400' }, 'EXPRESS')),
-            e('p', { className: 'text-xs text-slate-400 mt-1' }, 'Sistema de Controle de Entregas')
-          ),
-          e('div', { className: 'grid grid-cols-2 bg-dark-input p-1 rounded-xl mb-6 border border-dark-border' },
-            e('button', {
-              onClick: () => { setLoginType('driver'); setErrorMsg(''); },
-              className: `py-2 text-xs font-bold rounded-lg ${loginType === 'driver' ? 'bg-brand-600 text-black' : 'text-slate-400'}`
-            }, 'Entregador'),
-            e('button', {
-              onClick: () => { setLoginType('admin'); setErrorMsg(''); },
-              className: `py-2 text-xs font-bold rounded-lg ${loginType === 'admin' ? 'bg-brand-600 text-black' : 'text-slate-400'}`
-            }, 'Administrador')
-          ),
-          errorMsg && e('div', { className: 'mb-4 p-3 bg-red-950 text-red-200 text-xs rounded-xl' }, errorMsg),
-          loginType === 'driver' ? e('form', { onSubmit: handleDriverLogin, className: 'space-y-4' },
-            e('div', null,
-              e('label', { className: 'block text-xs text-slate-300 mb-1' }, 'Selecione seu Nome'),
-              e('select', {
-                value: selectedDriverId,
-                onChange: ev => setSelectedDriverId(ev.target.value),
-                className: 'w-full bg-dark-input border border-dark-border rounded-xl p-2.5 text-sm text-white'
-              },
-                e('option', { value: '' }, '-- Selecione --'),
-                drivers.filter(d => d.active).map(d => e('option', { key: d.id, value: d.id }, d.name))
-              )
-            ),
-            e('div', null,
-              e('label', { className: 'block text-xs text-slate-300 mb-1' }, 'PIN (4 dígitos)'),
-              e('input', {
-                type: 'password',
-                maxLength: 4,
-                value: pin,
-                onChange: ev => setPin(ev.target.value),
-                className: 'w-full bg-dark-input border border-dark-border rounded-xl p-2.5 text-sm text-center text-white'
-              })
-            ),
-            e('button', { type: 'submit', className: 'w-full bg-brand-600 text-black font-bold py-3 rounded-xl' }, 'Entrar como Entregador')
-          ) : e('form', { onSubmit: handleAdminLogin, className: 'space-y-4' },
-            e('div', null,
-              e('label', { className: 'block text-xs text-slate-300 mb-1' }, 'Senha Administrador'),
-              e('input', {
-                type: 'password',
-                value: adminPin,
-                onChange: ev => setAdminPin(ev.target.value),
-                className: 'w-full bg-dark-input border border-dark-border rounded-xl p-2.5 text-sm text-white'
-              })
-            ),
-            e('button', { type: 'submit', className: 'w-full bg-brand-600 text-black font-bold py-3 rounded-xl' }, 'Acessar Painel')
-          )
-        )
-      );
-    }
+        function formatDateBR(iso) {
+            if (!iso) return '';
+            const [y, m, d] = iso.split('-');
+            return `${d}/${m}/${y}`;
+        }
 
-    function NewReportForm({ driver, stores, onSubmit }) {
-      const [date, setDate] = useState(getTodayStr());
-      const [obs, setObs] = useState('');
-      const [rows, setRows] = useState([{ id: 1, storeId: '', count: '', value: '' }]);
+        function formatDateShortBR(iso) {
+            if (!iso) return '';
+            const [, m, d] = iso.split('-');
+            return `${d}/${m}`;
+        }
 
-      const handleAddRow = () => setRows([...rows, { id: Date.now(), storeId: '', count: '', value: '' }]);
-      const handleRowChange = (idx, field, val) => {
-        const copy = [...rows];
-        copy[idx][field] = val;
-        setRows(copy);
-      };
+        function formatBRL(val) {
+            return Number(val || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
 
-      const totalCount = useMemo(() => rows.reduce((acc, r) => acc + (parseInt(r.count) || 0), 0), [rows]);
-      const totalValue = useMemo(() => rows.reduce((acc, r) => acc + (parseFloat(r.value) || 0), 0), [rows]);
+        function getDatesInRange(start, end) {
+            const arr = [];
+            if (!start || !end || start > end) return arr;
+            const cur = new Date(start + 'T12:00:00');
+            const last = new Date(end + 'T12:00:00');
+            while (cur <= last) {
+                const y = cur.getFullYear();
+                const m = String(cur.getMonth() + 1).padStart(2, '0');
+                const d = String(cur.getDate()).padStart(2, '0');
+                arr.push(`${y}-${m}-${d}`);
+                cur.setDate(cur.getDate() + 1);
+            }
+            return arr;
+        }
 
-      const handleSubmit = (ev) => {
-        ev.preventDefault();
-        const formattedItems = rows.map(r => {
-          const st = stores.find(s => s.id === r.storeId);
-          return { storeId: r.storeId, storeName: st ? st.name : 'Loja', count: parseInt(r.count) || 0, value: parseFloat(r.value) || 0 };
-        });
+        function getDefaultWeekDates() {
+            const end = new Date();
+            const start = new Date();
+            start.setDate(end.getDate() - 6);
+            const toISO = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+            return { start: toISO(start), end: toISO(end) };
+        }
 
-        onSubmit({
-          id: 'rep-' + Date.now(),
-          driverId: driver.id,
-          driverName: driver.name,
-          date,
-          items: formattedItems,
-          totalCount,
-          totalValue,
-          obs,
-          createdAt: new Date().toISOString()
-        });
-      };
+        /* =====================================================================
+           SEED & BULLETPROOF USER INITIALIZATION (CLEAN SLATE - NO SAMPLE DATA)
+        ===================================================================== */
+        function seedDatabaseIfEmpty() {
+            // Clear any legacy v3 keys so old sample data never leaks into v4
+            try {
+                [
+                    'mbexpress_v3_users', 'mbexpress_v3_companies', 'mbexpress_v3_deliveries',
+                    'mbexpress_v3_closings', 'mbexpress_v3_rates', 'mbexpress_v3_extras',
+                    'mbexpress_v3_sent_closings', 'mbexpress_v3_session'
+                ].forEach(k => localStorage.removeItem(k));
+            } catch (err) {
+                // Ignore storage cleanup errors
+            }
 
-      return e('form', { onSubmit: handleSubmit, className: 'space-y-6' },
-        e('div', { className: 'bg-dark-card p-4 rounded-2xl border border-dark-border' },
-          e('h2', { className: 'text-lg font-bold text-white mb-2' }, 'Enviar Relatório de Entregas'),
-          e('label', { className: 'block text-xs text-slate-300 mb-1' }, 'Data do Trabalho'),
-          e('input', { type: 'date', value: date, onChange: ev => setDate(ev.target.value), className: 'bg-dark-input border border-dark-border rounded-xl p-2 text-sm text-white' })
-        ),
-        e('div', { className: 'bg-dark-card p-4 rounded-2xl border border-dark-border space-y-4' },
-          rows.map((r, idx) => e('div', { key: r.id, className: 'flex flex-col sm:flex-row gap-2' },
-            e('select', {
-              value: r.storeId,
-              onChange: ev => handleRowChange(idx, 'storeId', ev.target.value),
-              className: 'flex-1 bg-dark-input border border-dark-border rounded-xl p-2 text-xs text-white'
-            },
-              e('option', { value: '' }, 'Selecione a Loja'),
-              stores.map(s => e('option', { key: s.id, value: s.id }, s.name))
-            ),
-            e('input', {
-              type: 'number',
-              placeholder: 'Nº Entregas',
-              value: r.count,
-              onChange: ev => handleRowChange(idx, 'count', ev.target.value),
-              className: 'w-full sm:w-32 bg-dark-input border border-dark-border rounded-xl p-2 text-xs text-white'
-            }),
-            e('input', {
-              type: 'number',
-              step: '0.01',
-              placeholder: 'Valor R$',
-              value: r.value,
-              onChange: ev => handleRowChange(idx, 'value', ev.target.value),
-              className: 'w-full sm:w-32 bg-dark-input border border-dark-border rounded-xl p-2 text-xs text-white'
-            })
-          )),
-          e('button', { type: 'button', onClick: handleAddRow, className: 'w-full py-2 border border-dashed border-dark-border rounded-xl text-xs text-brand-400 font-bold' }, '+ Adicionar Outra Loja')
-        ),
-        e('div', { className: 'bg-dark-card p-4 rounded-2xl border border-brand-500/30 flex justify-between items-center' },
-          e('span', { className: 'text-sm font-bold text-white' }, 'Soma do Envio:'),
-          e('div', { className: 'text-right' },
-            e('div', { className: 'text-xs text-slate-400' }, `${totalCount} entregas`),
-            e('div', { className: 'text-xl font-black text-brand-400' }, formatBRL(totalValue))
-          )
-        ),
-        e('button', { type: 'submit', className: 'w-full bg-brand-600 text-black font-black py-4 rounded-xl text-base' }, 'Finalizar e Enviar')
-      );
-    }
+            let users = safeGetJSON(STORAGE_KEYS.USERS, []);
+            if (!Array.isArray(users)) users = [];
 
-    function DriverMyReports({ driverId, reports }) {
-      const myReps = reports.filter(r => r.driverId === driverId);
-      return e('div', { className: 'space-y-4' },
-        e('h2', { className: 'text-lg font-bold text-white' }, 'Meus Relatórios Enviados'),
-        myReps.map(r => e('div', { key: r.id, className: 'bg-dark-card p-4 rounded-2xl border border-dark-border space-y-2' },
-          e('div', { className: 'flex justify-between border-b border-dark-border pb-2' },
-            e('span', { className: 'font-mono text-xs text-brand-400 font-bold' }, formatDateBR(r.date)),
-            e('span', { className: 'font-black text-white text-sm' }, formatBRL(r.totalValue))
-          ),
-          r.items.map((it, idx) => e('div', { key: idx, className: 'flex justify-between text-xs text-slate-300' },
-            e('span', null, it.storeName),
-            e('span', null, `${it.count} ent. - ${formatBRL(it.value)}`)
-          ))
-        ))
-      );
-    }
+            // Remove legacy default admin/admin account if present
+            users = users.filter(u => u && String(u.username).trim().toLowerCase() !== 'admin');
 
-    function AdminMatrixReconciliation({ reports, stores, officialRecords, setOfficialRecords }) {
-      const [startDate, setStartDate] = useState(getSevenDaysAgoStr());
-      const [endDate, setEndDate] = useState(getTodayStr());
-      const dateRange = useMemo(() => generateDateRange(startDate, endDate), [startDate, endDate]);
+            // Ensure Master Admin (mateus) ALWAYS exists with full access
+            const mateusIdx = users.findIndex(u => u && String(u.username).trim().toLowerCase() === 'mateus');
+            if (mateusIdx === -1) {
+                users.unshift({ username: 'mateus', password: '248877', role: 'admin', name: 'Mateus' });
+            } else {
+                users[mateusIdx] = { ...users[mateusIdx], username: 'mateus', password: '248877', role: 'admin', name: 'Mateus' };
+            }
 
-      const matrixData = useMemo(() => {
-        const lookup = {};
-        reports.forEach(r => {
-          if (r.date >= startDate && r.date <= endDate) {
-            r.items.forEach(it => {
-              if (!lookup[it.storeId]) lookup[it.storeId] = {};
-              if (!lookup[it.storeId][r.date]) lookup[it.storeId][r.date] = { count: 0, value: 0 };
-              lookup[it.storeId][r.date].count += (it.count || 0);
-              lookup[it.storeId][r.date].value += (it.value || 0);
+            // Ensure Restricted Manager (mbexpress) ALWAYS exists (only Cadastros)
+            const mbIdx = users.findIndex(u => u && String(u.username).trim().toLowerCase() === 'mbexpress');
+            if (mbIdx === -1) {
+                users.splice(1, 0, { username: 'mbexpress', password: '446312', role: 'manager', name: 'MBExpress' });
+            } else {
+                users[mbIdx] = { ...users[mbIdx], username: 'mbexpress', password: '446312', role: 'manager', name: 'MBExpress' };
+            }
+
+            safeSetJSON(STORAGE_KEYS.USERS, users);
+
+            // Start completely empty for companies, deliveries, closings, rates, extras, and sent status
+            if (!localStorage.getItem(STORAGE_KEYS.COMPANIES)) safeSetJSON(STORAGE_KEYS.COMPANIES, []);
+            if (!localStorage.getItem(STORAGE_KEYS.DELIVERIES)) safeSetJSON(STORAGE_KEYS.DELIVERIES, []);
+            if (!localStorage.getItem(STORAGE_KEYS.CLOSINGS)) safeSetJSON(STORAGE_KEYS.CLOSINGS, {});
+            if (!localStorage.getItem(STORAGE_KEYS.RATES)) safeSetJSON(STORAGE_KEYS.RATES, {});
+            if (!localStorage.getItem(STORAGE_KEYS.EXTRAS)) safeSetJSON(STORAGE_KEYS.EXTRAS, {});
+            if (!localStorage.getItem(STORAGE_KEYS.SENT_CLOSINGS)) safeSetJSON(STORAGE_KEYS.SENT_CLOSINGS, {});
+        }
+
+        const getUsers = () => safeGetJSON(STORAGE_KEYS.USERS, []);
+        const saveUsers = (d) => safeSetJSON(STORAGE_KEYS.USERS, d);
+        const getCompanies = () => safeGetJSON(STORAGE_KEYS.COMPANIES, []);
+        const saveCompanies = (d) => safeSetJSON(STORAGE_KEYS.COMPANIES, d);
+        const getDeliveries = () => safeGetJSON(STORAGE_KEYS.DELIVERIES, []);
+        const saveDeliveries = (d) => safeSetJSON(STORAGE_KEYS.DELIVERIES, d);
+        const getClosings = () => safeGetJSON(STORAGE_KEYS.CLOSINGS, {});
+        const saveClosings = (d) => safeSetJSON(STORAGE_KEYS.CLOSINGS, d);
+        const getRates = () => safeGetJSON(STORAGE_KEYS.RATES, {});
+        const saveRates = (d) => safeSetJSON(STORAGE_KEYS.RATES, d);
+        const getExtras = () => safeGetJSON(STORAGE_KEYS.EXTRAS, {});
+        const saveExtras = (d) => safeSetJSON(STORAGE_KEYS.EXTRAS, d);
+        const getSentClosings = () => safeGetJSON(STORAGE_KEYS.SENT_CLOSINGS, {});
+        const saveSentClosings = (d) => safeSetJSON(STORAGE_KEYS.SENT_CLOSINGS, d);
+        const getCompanyRate = (company) => {
+            const rates = getRates();
+            return rates[company] !== undefined && rates[company] !== '' ? Number(rates[company]) : DEFAULT_RATE;
+        };
+
+        /* =====================================================================
+           TOAST & MODAL HELPERS
+        ===================================================================== */
+        function showToast(msg, type = 'info') {
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-red-600 text-white',
+                info: 'bg-slate-800 text-white'
+            };
+            const c = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-sm font-semibold pointer-events-auto fade-in flex items-center gap-2`;
+            el.textContent = msg;
+            c.appendChild(el);
+            setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3000);
+        }
+
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = onConfirm;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal(confirmed) {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            if (confirmed && typeof confirmCallback === 'function') confirmCallback();
+            confirmCallback = null;
+        }
+
+        function copyTextToClipboard(text, successMsg = 'Copiado!') {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg, 'success');
+            } catch (e) {
+                showToast('Erro ao copiar texto.', 'error');
+            }
+            document.body.removeChild(ta);
+        }
+
+        /* =====================================================================
+           AUTHENTICATION
+        ===================================================================== */
+        function handleLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('login-username').value.trim().toLowerCase();
+            const password = document.getElementById('login-password').value.trim();
+
+            // Direct hardcoded fallback check for Master Admin and Manager BEFORE checking localStorage
+            let user = null;
+            if (username === 'mateus' && password === '248877') {
+                user = { username: 'mateus', password: '248877', role: 'admin', name: 'Mateus' };
+            } else if (username === 'mbexpress' && password === '446312') {
+                user = { username: 'mbexpress', password: '446312', role: 'manager', name: 'MBExpress' };
+            } else {
+                user = getUsers().find(u => u && String(u.username).trim().toLowerCase() === username && String(u.password).trim() === password);
+            }
+
+            if (!user) {
+                showToast('Usuário ou senha incorretos!', 'error');
+                return;
+            }
+            currentUser = user;
+            safeSetJSON(STORAGE_KEYS.SESSION, user);
+            initAppView();
+            showToast(`Bem-vindo, ${user.name}!`, 'success');
+        }
+
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem(STORAGE_KEYS.SESSION);
+            document.getElementById('app-view').classList.add('hidden');
+            document.getElementById('login-view').classList.remove('hidden');
+            document.getElementById('login-username').value = '';
+            document.getElementById('login-password').value = '';
+        }
+
+        function initAppView() {
+            document.getElementById('login-view').classList.add('hidden');
+            document.getElementById('app-view').classList.remove('hidden');
+            document.getElementById('nav-user-name').textContent = currentUser.name;
+            document.getElementById('nav-user-sub').textContent = `@${currentUser.username}`;
+
+            const badge = document.getElementById('nav-role-badge');
+            const isMaster = currentUser.role === 'admin';
+            const isManager = currentUser.role === 'manager';
+
+            if (isMaster || isManager) {
+                badge.textContent = isMaster ? 'ADMIN / MASTER' : 'GERENTE (CADASTROS)';
+                badge.className = isMaster
+                    ? 'ml-2 hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-400 text-slate-900'
+                    : 'ml-2 hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-400 text-slate-900';
+
+                // Show/hide tabs based on role
+                ['reports', 'index', 'closing'].forEach(t => {
+                    const btn = document.getElementById(`tab-btn-${t}`);
+                    if (btn) btn.classList.toggle('hidden', !isMaster);
+                });
+
+                document.getElementById('courier-view').classList.add('hidden');
+                document.getElementById('admin-view').classList.remove('hidden');
+
+                if (isMaster) {
+                    initAdminDefaults();
+                    switchAdminTab('reports');
+                } else {
+                    switchAdminTab('manage');
+                }
+            } else {
+                badge.textContent = 'MOTOBOY';
+                badge.className = 'ml-2 hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-500 text-white';
+                document.getElementById('admin-view').classList.add('hidden');
+                document.getElementById('courier-view').classList.remove('hidden');
+                initCourierView();
+            }
+            lucide.createIcons();
+        }
+
+        /* =====================================================================
+           COURIER VIEW
+        ===================================================================== */
+        function normalizeSearchText(str) {
+            return String(str || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .trim();
+        }
+
+        function filterCourierCompanies() {
+            const input = document.getElementById('courier-company-search');
+            const clearBtn = document.getElementById('courier-company-search-clear');
+            const meta = document.getElementById('courier-company-search-meta');
+            const resultsBox = document.getElementById('courier-company-results');
+            const selectEl = document.getElementById('courier-company');
+            if (!input || !selectEl) return;
+
+            const rawQuery = input.value;
+            const query = normalizeSearchText(rawQuery);
+            const allCompanies = getCompanies().sort((a, b) => a.localeCompare(b));
+            const filtered = query
+                ? allCompanies.filter(c => normalizeSearchText(c).includes(query))
+                : allCompanies;
+
+            if (clearBtn) clearBtn.classList.toggle('hidden', rawQuery.length === 0);
+
+            const prevVal = selectEl.value;
+            if (filtered.length === 0) {
+                selectEl.innerHTML = `<option value="">Nenhum estabelecimento encontrado</option>`;
+                selectEl.value = '';
+            } else {
+                selectEl.innerHTML = filtered.map(c => `<option value="${c}">${c}</option>`).join('');
+                if (prevVal && filtered.includes(prevVal)) {
+                    selectEl.value = prevVal;
+                } else {
+                    selectEl.value = filtered[0];
+                }
+            }
+
+            if (meta && resultsBox) {
+                if (!query) {
+                    meta.classList.add('hidden');
+                    resultsBox.classList.add('hidden');
+                    resultsBox.innerHTML = '';
+                } else {
+                    meta.classList.remove('hidden');
+                    meta.innerHTML = filtered.length === 0
+                        ? `<span class="text-red-500 font-semibold">Nenhum estabelecimento encontrado</span>`
+                        : `<span>${filtered.length} de ${allCompanies.length} encontrado(s)</span><span class="text-brand-600 font-medium">Clique para selecionar</span>`;
+
+                    if (filtered.length === 0) {
+                        resultsBox.classList.add('hidden');
+                        resultsBox.innerHTML = '';
+                    } else {
+                        resultsBox.classList.remove('hidden');
+                        resultsBox.innerHTML = filtered.map(c => {
+                            const escaped = c.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                            return `<button type="button" onclick="selectCourierCompany('${escaped}')"
+                                class="w-full text-left px-3.5 py-2.5 text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-brand-700 flex items-center justify-between transition">
+                                <span>${c}</span>
+                                <i data-lucide="check" class="w-3.5 h-3.5 text-brand-500 ${selectEl.value === c ? 'opacity-100' : 'opacity-0'}"></i>
+                            </button>`;
+                        }).join('');
+                    }
+                }
+            }
+            lucide.createIcons();
+        }
+
+        function selectCourierCompany(companyName) {
+            const selectEl = document.getElementById('courier-company');
+            const input = document.getElementById('courier-company-search');
+            const meta = document.getElementById('courier-company-search-meta');
+            const resultsBox = document.getElementById('courier-company-results');
+            if (!selectEl) return;
+
+            populateCompanySelect('courier-company', false);
+            selectEl.value = companyName;
+            if (input) input.value = '';
+            const clearBtn = document.getElementById('courier-company-search-clear');
+            if (clearBtn) clearBtn.classList.add('hidden');
+            if (meta) meta.classList.add('hidden');
+            if (resultsBox) {
+                resultsBox.classList.add('hidden');
+                resultsBox.innerHTML = '';
+            }
+        }
+
+        function clearCourierCompanySearch() {
+            const input = document.getElementById('courier-company-search');
+            if (input) {
+                input.value = '';
+                input.focus();
+            }
+            filterCourierCompanies();
+        }
+
+        function initCourierView() {
+            const { start, end } = getDefaultWeekDates();
+            populateCompanySelect('courier-company', false);
+            const searchInput = document.getElementById('courier-company-search');
+            if (searchInput) searchInput.value = '';
+            filterCourierCompanies();
+            document.getElementById('courier-date').value = end;
+            document.getElementById('courier-filter-start').value = start;
+            document.getElementById('courier-filter-end').value = end;
+            renderCourierList();
+        }
+
+        function handleCourierAddDelivery(e) {
+            e.preventDefault();
+            const company = document.getElementById('courier-company').value;
+            const date = document.getElementById('courier-date').value;
+            const qty = parseInt(document.getElementById('courier-qty').value, 10);
+            if (!company || !date || isNaN(qty) || qty < 1) return;
+
+            const deliveries = getDeliveries();
+            deliveries.push({ id: String(Date.now()), user: currentUser.username, company, date, qty });
+            saveDeliveries(deliveries);
+            document.getElementById('courier-qty').value = '';
+            showToast(`Lançamento salvo: ${qty} em ${company}`, 'success');
+            renderCourierList();
+        }
+
+        function renderCourierList() {
+            const start = document.getElementById('courier-filter-start').value;
+            const end = document.getElementById('courier-filter-end').value;
+            const filtered = getDeliveries()
+                .filter(d => d.user === currentUser.username)
+                .filter(d => (!start || d.date >= start) && (!end || d.date <= end))
+                .sort((a, b) => b.date.localeCompare(a.date));
+
+            document.getElementById('courier-period-total').textContent = filtered.reduce((s, d) => s + Number(d.qty), 0);
+            const tbody = document.getElementById('courier-deliveries-tbody');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-slate-400">Nenhum lançamento neste período.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = filtered.map(d => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="py-3 pr-3 font-medium text-slate-700 whitespace-nowrap">${formatDateBR(d.date)}</td>
+                    <td class="py-3 pr-3 text-slate-800">${d.company}</td>
+                    <td class="py-3 px-2 text-right font-bold text-brand-700">${d.qty}</td>
+                    <td class="py-3 pl-2 text-right whitespace-nowrap">
+                        <button onclick="openEditDeliveryModal('${d.id}')" class="p-1.5 rounded-lg text-brand-600 hover:bg-blue-50"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
+                        <button onclick="confirmDeleteDelivery('${d.id}')" class="p-1.5 rounded-lg text-red-600 hover:bg-red-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        /* =====================================================================
+           ADMIN HELPERS & TABS
+        ===================================================================== */
+        function populateCompanySelect(id, includeAll) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const prev = el.value;
+            const companies = getCompanies().sort((a, b) => a.localeCompare(b));
+            el.innerHTML = (includeAll ? '<option value="">Todas as empresas</option>' : '') +
+                companies.map(c => `<option value="${c}">${c}</option>`).join('');
+            if (prev && companies.includes(prev)) el.value = prev;
+        }
+
+        function populateUserSelect(id, includeAll) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const prev = el.value;
+            const couriers = getUsers().filter(u => u.role === 'courier');
+            el.innerHTML = (includeAll ? '<option value="">Todos os motoboys</option>' : '') +
+                couriers.map(u => `<option value="${u.username}">${u.name} (${u.username})</option>`).join('');
+            if (prev) el.value = prev;
+        }
+
+        function initAdminDefaults() {
+            const { start, end } = getDefaultWeekDates();
+            document.getElementById('rep-filter-start').value = start;
+            document.getElementById('rep-filter-end').value = end;
+            document.getElementById('idx-start').value = start;
+            document.getElementById('idx-end').value = end;
+            document.getElementById('cls-start').value = start;
+            document.getElementById('cls-end').value = end;
+            populateUserSelect('rep-filter-user', true);
+            populateCompanySelect('rep-filter-company', true);
+            populateCompanySelect('cls-company', false);
+        }
+
+        function switchAdminTab(tab) {
+            if (!currentUser) return;
+            // Restricted manager ('mbexpress') can ONLY access 'manage'
+            if (currentUser.role === 'manager' && tab !== 'manage') {
+                showToast('Acesso negado: você só tem permissão para gerenciar empresas e funcionários.', 'error');
+                tab = 'manage';
+            }
+            if (currentUser.role !== 'admin' && currentUser.role !== 'manager') {
+                showToast('Acesso negado.', 'error');
+                return;
+            }
+
+            ['reports', 'index', 'closing', 'manage'].forEach(t => {
+                document.getElementById(`admin-tab-${t}`).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (!btn) return;
+                const hiddenClass = (currentUser.role === 'manager' && t !== 'manage') ? ' hidden' : '';
+                if (t === tab) {
+                    btn.className = `admin-tab-btn flex-1 min-w-[160px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-bold transition whitespace-nowrap bg-brand-600 text-white shadow-sm${hiddenClass}`;
+                } else {
+                    btn.className = `admin-tab-btn flex-1 min-w-[160px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-bold transition whitespace-nowrap text-slate-600 hover:bg-slate-100${hiddenClass}`;
+                }
             });
-          }
-        });
-        return lookup;
-      }, [reports, startDate, endDate]);
+            if (tab === 'reports' && currentUser.role === 'admin') { populateUserSelect('rep-filter-user', true); populateCompanySelect('rep-filter-company', true); renderAdminReports(); }
+            if (tab === 'index' && currentUser.role === 'admin') renderAdminIndex();
+            if (tab === 'closing' && currentUser.role === 'admin') { populateCompanySelect('cls-company', false); renderAdminClosing(); }
+            if (tab === 'manage') renderAdminManage();
+            lucide.createIcons();
+        }
 
-      return e('div', { className: 'space-y-6' },
-        e('div', { className: 'bg-dark-card p-4 rounded-2xl border border-dark-border flex flex-col sm:flex-row justify-between items-center gap-4' },
-          e('h2', { className: 'text-lg font-bold text-white' }, 'Batimento Dia a Dia por Período'),
-          e('div', { className: 'flex gap-2' },
-            e('input', { type: 'date', value: startDate, onChange: ev => setStartDate(ev.target.value), className: 'bg-dark-input text-xs text-white p-2 rounded-xl border border-dark-border' }),
-            e('input', { type: 'date', value: endDate, onChange: ev => setEndDate(ev.target.value), className: 'bg-dark-input text-xs text-white p-2 rounded-xl border border-dark-border' })
-          )
-        ),
-        e('div', { className: 'bg-dark-card rounded-2xl border border-dark-border overflow-x-auto' },
-          e('table', { className: 'w-full text-left text-xs border-collapse min-w-[650px]' },
-            e('thead', { className: 'bg-slate-900 text-slate-400' },
-              e('tr', null,
-                e('th', { className: 'p-3 font-semibold' }, 'Estabelecimento'),
-                dateRange.map(d => e('th', { key: d, className: 'p-3 text-center border-l border-dark-border' }, formatDateShort(d))),
-                e('th', { className: 'p-3 text-center border-l border-dark-border' }, 'Total Entregadores')
-              )
-            ),
-            e('tbody', { className: 'divide-y divide-dark-border' },
-              stores.map(st => {
-                let storeTotVal = 0;
-                let storeTotCnt = 0;
-                return e('tr', { key: st.id, className: 'hover:bg-dark-hover' },
-                  e('td', { className: 'p-3 font-bold text-white' }, st.name),
-                  dateRange.map(d => {
-                    const cell = matrixData[st.id]?.[d] || { count: 0, value: 0 };
-                    storeTotCnt += cell.count;
-                    storeTotVal += cell.value;
-                    return e('td', { key: d, className: 'p-2 text-center border-l border-dark-border font-mono' },
-                      cell.count > 0 ? e('div', null,
-                        e('div', { className: 'font-bold text-white' }, `${cell.count} ent.`),
-                        e('div', { className: 'text-brand-400 text-[10px]' }, formatBRL(cell.value))
-                      ) : e('span', { className: 'text-slate-600' }, '-')
-                    );
-                  }),
-                  e('td', { className: 'p-3 text-center border-l border-dark-border font-mono font-bold text-brand-400' },
-                    `${storeTotCnt} ent. - ${formatBRL(storeTotVal)}`
-                  )
+        /* =====================================================================
+           ADMIN TAB 1: RELATÓRIOS & EDIÇÃO
+        ===================================================================== */
+        function renderAdminReports() {
+            const start = document.getElementById('rep-filter-start').value;
+            const end = document.getElementById('rep-filter-end').value;
+            const user = document.getElementById('rep-filter-user').value;
+            const company = document.getElementById('rep-filter-company').value;
+            const usersMap = Object.fromEntries(getUsers().map(u => [u.username, u.name]));
+
+            const filtered = getDeliveries()
+                .filter(d => (!start || d.date >= start) && (!end || d.date <= end))
+                .filter(d => !user || d.user === user)
+                .filter(d => !company || d.company === company)
+                .sort((a, b) => b.date.localeCompare(a.date) || a.company.localeCompare(b.company));
+
+            document.getElementById('rep-count-info').textContent = `${filtered.length} registro(s)`;
+            document.getElementById('rep-total-sum').textContent = filtered.reduce((s, d) => s + Number(d.qty), 0);
+
+            const tbody = document.getElementById('admin-reports-tbody');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-10 text-center text-slate-400">Nenhum relatório registrado no período.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = filtered.map(d => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="px-4 py-3 whitespace-nowrap font-medium text-slate-700">${formatDateBR(d.date)}</td>
+                    <td class="px-4 py-3 whitespace-nowrap"><span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-800 text-xs font-bold">${usersMap[d.user] || d.user}</span></td>
+                    <td class="px-4 py-3 text-slate-800 font-medium">${d.company}</td>
+                    <td class="px-4 py-3 text-right font-bold text-brand-700">${d.qty}</td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                        <button onclick="openEditDeliveryModal('${d.id}')" class="p-1.5 rounded-lg text-brand-600 hover:bg-blue-50 mr-1"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
+                        <button onclick="confirmDeleteDelivery('${d.id}')" class="p-1.5 rounded-lg text-red-600 hover:bg-red-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function openEditDeliveryModal(id) {
+            const item = getDeliveries().find(d => d.id === id);
+            if (!item) return;
+            populateUserSelect('edit-del-user', false);
+            populateCompanySelect('edit-del-company', false);
+            document.getElementById('edit-del-user-wrap').classList.toggle('hidden', currentUser.role !== 'admin');
+            document.getElementById('edit-del-id').value = item.id;
+            document.getElementById('edit-del-user').value = item.user;
+            document.getElementById('edit-del-company').value = item.company;
+            document.getElementById('edit-del-date').value = item.date;
+            document.getElementById('edit-del-qty').value = item.qty;
+            document.getElementById('edit-delivery-modal').classList.remove('hidden');
+        }
+
+        function closeEditDeliveryModal() {
+            document.getElementById('edit-delivery-modal').classList.add('hidden');
+        }
+
+        function saveEditedDelivery(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-del-id').value;
+            const list = getDeliveries();
+            const idx = list.findIndex(d => d.id === id);
+            if (idx === -1) return;
+            list[idx] = {
+                id,
+                user: currentUser.role === 'admin' ? document.getElementById('edit-del-user').value : list[idx].user,
+                company: document.getElementById('edit-del-company').value,
+                date: document.getElementById('edit-del-date').value,
+                qty: parseInt(document.getElementById('edit-del-qty').value, 10)
+            };
+            saveDeliveries(list);
+            closeEditDeliveryModal();
+            showToast('Lançamento atualizado!', 'success');
+            if (currentUser.role === 'admin') renderAdminReports(); else renderCourierList();
+        }
+
+        function confirmDeleteDelivery(id) {
+            openConfirmModal('Excluir Lançamento', 'Deseja excluir este registro?', () => {
+                saveDeliveries(getDeliveries().filter(d => d.id !== id));
+                showToast('Registro excluído.', 'info');
+                if (currentUser.role === 'admin') renderAdminReports(); else renderCourierList();
+            });
+        }
+
+        /* =====================================================================
+           ADMIN TAB 2: INDEXAÇÃO POR PERÍODO & TSV EXPORT
+        ===================================================================== */
+        function renderAdminIndex() {
+            const start = document.getElementById('idx-start').value;
+            const end = document.getElementById('idx-end').value;
+            const dates = getDatesInRange(start, end);
+            const couriers = getUsers().filter(u => u.role === 'courier');
+            const deliveries = getDeliveries().filter(d => (!start || d.date >= start) && (!end || d.date <= end));
+
+            const table = document.getElementById('index-matrix-table');
+            if (dates.length === 0) {
+                table.innerHTML = `<tr><td class="p-8 text-center text-slate-400">Selecione um período válido.</td></tr>`;
+                return;
+            }
+
+            const thead = `<thead class="bg-slate-900 text-white text-xs font-bold uppercase">
+                <tr>
+                    <th class="px-4 py-3 sticky left-0 bg-slate-900 z-10">Motoboy</th>
+                    ${dates.map(dt => `<th class="px-3 py-3 text-center whitespace-nowrap">${formatDateShortBR(dt)}</th>`).join('')}
+                    <th class="px-4 py-3 text-right bg-brand-700">Total</th>
+                </tr>
+            </thead>`;
+
+            const dayTotals = Object.fromEntries(dates.map(dt => [dt, 0]));
+            let grandTotal = 0;
+
+            const rows = couriers.map(u => {
+                let rowSum = 0;
+                const cells = dates.map(dt => {
+                    const sum = deliveries.filter(d => d.user === u.username && d.date === dt).reduce((s, d) => s + Number(d.qty), 0);
+                    rowSum += sum;
+                    dayTotals[dt] += sum;
+                    return `<td class="px-3 py-3 text-center ${sum > 0 ? 'font-bold text-slate-800' : 'text-slate-300'}">${sum}</td>`;
+                }).join('');
+                grandTotal += rowSum;
+                return `<tr class="border-b border-slate-100 hover:bg-slate-50">
+                    <td class="px-4 py-3 font-bold text-slate-800 sticky left-0 bg-white z-10 whitespace-nowrap">${u.name}</td>
+                    ${cells}
+                    <td class="px-4 py-3 text-right font-extrabold text-brand-700 bg-blue-50">${rowSum}</td>
+                </tr>`;
+            }).join('');
+
+            const tfoot = `<tfoot class="bg-slate-100 border-t-2 border-slate-300 font-bold text-slate-900">
+                <tr>
+                    <td class="px-4 py-3 sticky left-0 bg-slate-100 z-10">TOTAL DO DIA</td>
+                    ${dates.map(dt => `<td class="px-3 py-3 text-center">${dayTotals[dt]}</td>`).join('')}
+                    <td class="px-4 py-3 text-right text-brand-800 bg-blue-100">${grandTotal}</td>
+                </tr>
+            </tfoot>`;
+
+            table.innerHTML = thead + `<tbody>${rows}</tbody>` + tfoot;
+        }
+
+        function exportIndexTSV() {
+            const start = document.getElementById('idx-start').value;
+            const end = document.getElementById('idx-end').value;
+            const deliveries = getDeliveries()
+                .filter(d => (!start || d.date >= start) && (!end || d.date <= end))
+                .sort((a, b) => a.company.localeCompare(b.company) || a.date.localeCompare(b.date));
+
+            if (deliveries.length === 0) {
+                showToast('Não há dados no período.', 'error');
+                return;
+            }
+            const tsv = deliveries.map(d => `${d.company}\t${formatDateBR(d.date)}\t${d.qty}`).join('\n');
+            copyTextToClipboard(tsv, `TSV copiado com ${deliveries.length} linhas! (Estabelecimento | Dia | Qtd)`);
+        }
+
+        /* =====================================================================
+           ADMIN TAB 3: FECHAMENTO, AUDITORIA & EXTRAS
+        ===================================================================== */
+        function getClosingPeriodKey(company, start, end) {
+            return `${company}__${start}__${end}`;
+        }
+
+        function updateClosingValue(company, date, val) {
+            const closings = getClosings();
+            const key = `${company}__${date}`;
+            if (val === '' || val === null || isNaN(parseInt(val, 10))) {
+                delete closings[key];
+            } else {
+                closings[key] = Math.max(0, parseInt(val, 10));
+            }
+            saveClosings(closings);
+            renderAdminClosing();
+        }
+
+        function updateClosingRate() {
+            const companyEl = document.getElementById('cls-company');
+            const rateEl = document.getElementById('cls-rate');
+            if (!companyEl || !rateEl || !companyEl.value) return;
+            const rates = getRates();
+            const raw = rateEl.value;
+            if (raw === '' || isNaN(parseFloat(raw))) {
+                delete rates[companyEl.value];
+            } else {
+                rates[companyEl.value] = Math.max(0, parseFloat(raw));
+            }
+            saveRates(rates);
+            renderAdminClosing();
+        }
+
+        function toggleCustomExtraLocation() {
+            const sel = document.getElementById('extra-location');
+            const wrap = document.getElementById('extra-custom-wrap');
+            if (!sel || !wrap) return;
+            wrap.classList.toggle('hidden', sel.value !== 'Outro');
+        }
+
+        function handleAddExtra(e) {
+            e.preventDefault();
+            const company = document.getElementById('cls-company')?.value;
+            const start = document.getElementById('cls-start')?.value;
+            const end = document.getElementById('cls-end')?.value;
+            const date = document.getElementById('extraDateInput')?.value || start;
+            const locSel = document.getElementById('extra-location')?.value || 'Coroados';
+            const customName = document.getElementById('extra-custom-name')?.value.trim();
+            const qty = Math.max(1, parseInt(document.getElementById('extraQtyInput')?.value || '1', 10));
+            const value = parseFloat(document.getElementById('extra-value')?.value || '0');
+
+            if (!company || !start || !end) {
+                showToast('Selecione a empresa e o período primeiro.', 'error');
+                return;
+            }
+            const label = locSel === 'Outro' ? customName : locSel;
+            if (!label) {
+                showToast('Informe a descrição do extra.', 'error');
+                return;
+            }
+            if (isNaN(value) || value <= 0) {
+                showToast('Informe um valor válido para o extra.', 'error');
+                return;
+            }
+
+            const extrasMap = getExtras();
+            const pKey = getClosingPeriodKey(company, start, end);
+            if (!Array.isArray(extrasMap[pKey])) extrasMap[pKey] = [];
+            extrasMap[pKey].push({ id: String(Date.now()), date, label, qty, value });
+            saveExtras(extrasMap);
+
+            const valInput = document.getElementById('extra-value');
+            const qtyInput = document.getElementById('extraQtyInput');
+            const customInput = document.getElementById('extra-custom-name');
+            if (valInput) valInput.value = '';
+            if (qtyInput) qtyInput.value = '1';
+            if (customInput) customInput.value = '';
+
+            showToast(`Extra adicionado: ${qty} ${label}`, 'success');
+            renderAdminClosing();
+        }
+
+        function removeClosingExtra(extraId) {
+            const company = document.getElementById('cls-company')?.value;
+            const start = document.getElementById('cls-start')?.value;
+            const end = document.getElementById('cls-end')?.value;
+            if (!company || !start || !end) return;
+
+            const extrasMap = getExtras();
+            const pKey = getClosingPeriodKey(company, start, end);
+            if (!Array.isArray(extrasMap[pKey])) return;
+            extrasMap[pKey] = extrasMap[pKey].filter(item => item.id !== extraId);
+            saveExtras(extrasMap);
+            showToast('Extra removido.', 'info');
+            renderAdminClosing();
+        }
+
+        function renderClosingExtras(company, start, end) {
+            const listEl = document.getElementById('cls-extras-list');
+            const badgeEl = document.getElementById('cls-extras-badge');
+            if (!listEl || !badgeEl) return;
+
+            const pKey = getClosingPeriodKey(company, start, end);
+            const extrasList = (getExtras()[pKey] || []).slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+            const totalExtras = extrasList.reduce((s, item) => s + Number(item.value || 0), 0);
+            badgeEl.textContent = `R$ ${formatBRL(totalExtras)}`;
+
+            if (extrasList.length === 0) {
+                listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-3">Nenhum extra cadastrado neste fechamento.</p>`;
+                return;
+            }
+
+            listEl.innerHTML = extrasList.map(item => `
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/80 text-xs">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="px-2 py-0.5 rounded-md bg-amber-200/70 text-amber-900 font-bold shrink-0">${formatDateShortBR(item.date)}</span>
+                        <span class="font-bold text-slate-800 truncate">${Number(item.qty) || 1} ${item.label || item.location || 'Extra'}</span>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="font-extrabold text-amber-700">R$ ${formatBRL(item.value)}</span>
+                        <button type="button" onclick="removeClosingExtra('${item.id}')" class="p-1 rounded-lg text-red-500 hover:bg-red-100 transition" title="Remover extra">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderAdminClosing() {
+            const company = document.getElementById('cls-company').value;
+            const start = document.getElementById('cls-start').value;
+            const end = document.getElementById('cls-end').value;
+            const dates = getDatesInRange(start, end);
+            const tbody = document.getElementById('cls-audit-tbody');
+            const tfoot = document.getElementById('cls-audit-tfoot');
+            const rateInput = document.getElementById('cls-rate');
+
+            if (!company || dates.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-slate-400">Nenhuma empresa cadastrada ainda ou período inválido.</td></tr>`;
+                tfoot.innerHTML = '';
+                document.getElementById('cls-generated-text').value = '';
+                document.getElementById('cls-sum-deliveries-label').textContent = 'Entregas (0 × R$ 8,00)';
+                document.getElementById('cls-sum-deliveries-val').textContent = 'R$ 0,00';
+                document.getElementById('cls-sum-extras-val').textContent = 'R$ 0,00';
+                document.getElementById('cls-sum-grand-val').textContent = 'R$ 0,00';
+                renderBatchQueue();
+                return;
+            }
+
+            if (document.activeElement !== rateInput) {
+                rateInput.value = getCompanyRate(company).toFixed(2);
+            }
+
+            const extraDateInput = document.getElementById('extraDateInput');
+            if (extraDateInput && document.activeElement !== extraDateInput) {
+                extraDateInput.value = start || new Date().toISOString().split('T')[0];
+            }
+
+            const deliveries = getDeliveries().filter(d => d.company === company);
+            const closings = getClosings();
+            let totalMotoboys = 0, totalOfficial = 0, errorCount = 0;
+
+            tbody.innerHTML = dates.map(dt => {
+                const motoSum = deliveries.filter(d => d.date === dt).reduce((s, d) => s + Number(d.qty), 0);
+                const key = `${company}__${dt}`;
+                const hasOfficial = closings[key] !== undefined && closings[key] !== '';
+                const officialVal = hasOfficial ? Number(closings[key]) : '';
+
+                totalMotoboys += motoSum;
+                totalOfficial += hasOfficial ? officialVal : 0;
+
+                let statusHtml = `<span class="text-xs text-slate-400">Não informado</span>`;
+                if (hasOfficial) {
+                    const diff = motoSum - officialVal;
+                    if (diff === 0) {
+                        statusHtml = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">OK</span>`;
+                    } else {
+                        errorCount++;
+                        const sign = diff > 0 ? `+${diff}` : `${diff}`;
+                        statusHtml = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700">Erro (${sign})</span>`;
+                    }
+                } else if (motoSum > 0) {
+                    statusHtml = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-700">Pendente</span>`;
+                }
+
+                return `<tr class="hover:bg-slate-50 transition">
+                    <td class="py-3 pr-2 font-medium text-slate-700 whitespace-nowrap">${formatDateBR(dt)}</td>
+                    <td class="py-3 px-2 text-center">
+                        <button onclick="openBreakdownModal('${company}', '${dt}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 hover:text-brand-700 font-bold text-slate-800 transition">
+                            ${motoSum} <i data-lucide="search" class="w-3 h-3 opacity-60"></i>
+                        </button>
+                    </td>
+                    <td class="py-3 px-2 text-center">
+                        <input type="number" min="0" value="${officialVal}" placeholder="—"
+                            onchange="updateClosingValue('${company}', '${dt}', this.value)"
+                            class="w-20 px-2.5 py-1.5 text-center rounded-lg border border-slate-300 focus:border-brand-500 outline-none font-bold text-sm">
+                    </td>
+                    <td class="py-3 pl-2 text-right whitespace-nowrap">${statusHtml}</td>
+                </tr>`;
+            }).join('');
+
+            const diffTotal = totalMotoboys - totalOfficial;
+            tfoot.innerHTML = `<tr>
+                <td class="py-3 pr-2 text-slate-700">TOTAL</td>
+                <td class="py-3 px-2 text-center text-brand-700">${totalMotoboys}</td>
+                <td class="py-3 px-2 text-center text-slate-900">${totalOfficial}</td>
+                <td class="py-3 pl-2 text-right text-xs ${diffTotal === 0 ? 'text-emerald-700' : 'text-red-600'}">
+                    ${diffTotal === 0 ? 'OK' : (diffTotal > 0 ? `+${diffTotal}` : `${diffTotal}`)}
+                </td>
+            </tr>`;
+
+            const summaryEl = document.getElementById('cls-alert-summary');
+            if (summaryEl) {
+                if (errorCount > 0) {
+                    summaryEl.textContent = `${errorCount} divergência(s)`;
+                    summaryEl.className = 'text-xs font-bold px-3 py-1 rounded-full bg-red-100 text-red-700';
+                } else {
+                    summaryEl.textContent = 'Tudo certo';
+                    summaryEl.className = 'text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-700';
+                }
+            }
+
+            renderClosingExtras(company, start, end);
+            generateClosingText(company, dates, deliveries, closings, start, end);
+            renderBatchQueue();
+            lucide.createIcons();
+        }
+
+        function buildCompanyClosingData(company, dates, allDeliveries, closings, extrasMap, start, end) {
+            const rate = getCompanyRate(company);
+            const deliveries = allDeliveries.filter(d => d.company === company);
+            const pKey = getClosingPeriodKey(company, start, end);
+            const extrasList = (extrasMap[pKey] || []).slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+            const totalExtrasValue = extrasList.reduce((s, item) => s + Number(item.value), 0);
+            const totalExtrasCount = extrasList.reduce((s, item) => s + (Number(item.qty) || 1), 0);
+
+            const periodExtrasTotals = {};
+            const periodExtrasOrder = [];
+
+            let totalDeliveries = 0;
+            let errorCount = 0;
+            const lines = dates.map(dt => {
+                const motoSum = deliveries.filter(d => d.date === dt).reduce((s, d) => s + Number(d.qty), 0);
+                const key = `${company}__${dt}`;
+                const hasOfficial = closings[key] !== undefined && closings[key] !== '';
+                const qty = hasOfficial ? Number(closings[key]) : motoSum;
+                totalDeliveries += qty;
+
+                if (hasOfficial && motoSum !== Number(closings[key])) errorCount++;
+
+                const dayExtrasMap = {};
+                const dayExtrasOrder = [];
+                extrasList.filter(item => item.date === dt).forEach(item => {
+                    const label = item.label || item.location || 'Extra';
+                    const eQty = Number(item.qty) || 1;
+                    if (dayExtrasMap[label] === undefined) {
+                        dayExtrasMap[label] = 0;
+                        dayExtrasOrder.push(label);
+                    }
+                    dayExtrasMap[label] += eQty;
+
+                    if (periodExtrasTotals[label] === undefined) {
+                        periodExtrasTotals[label] = 0;
+                        periodExtrasOrder.push(label);
+                    }
+                    periodExtrasTotals[label] += eQty;
+                });
+
+                const baseLine = `${formatDateShortBR(dt)}=\t${qty}\tentregas`;
+                if (dayExtrasOrder.length > 0) {
+                    const extrasStr = dayExtrasOrder.map(lbl => `${dayExtrasMap[lbl]} ${lbl}`).join('+');
+                    return `${baseLine}+\t${extrasStr}`;
+                }
+                return baseLine;
+            });
+
+            extrasList.filter(item => !dates.includes(item.date)).forEach(item => {
+                const label = item.label || item.location || 'Extra';
+                const eQty = Number(item.qty) || 1;
+                if (periodExtrasTotals[label] === undefined) {
+                    periodExtrasTotals[label] = 0;
+                    periodExtrasOrder.push(label);
+                }
+                periodExtrasTotals[label] += eQty;
+            });
+
+            const deliveriesTotalVal = totalDeliveries * rate;
+            const grandTotalVal = deliveriesTotalVal + totalExtrasValue;
+            const hasExtras = extrasList.length > 0 && periodExtrasOrder.length > 0;
+
+            const textParts = [
+                `*${company.toUpperCase()}*\t\t\t`,
+                `\t\t\t`,
+                ...lines
+            ];
+
+            if (hasExtras) {
+                const summaryExtras = periodExtrasOrder.map(lbl => `${periodExtrasTotals[lbl]} ${lbl}`).join('+');
+                textParts.push(
+                    ``,
+                    `(${totalDeliveries} entregas+${summaryExtras})\t`,
+                    `\t\t`,
+                    `TOTAL=\tR$ ${formatBRL(grandTotalVal)}`
                 );
-              })
-            )
-          )
-        )
-      );
-    }
+            } else {
+                textParts.push(
+                    `\t\t`,
+                    `TOTAL=\tR$ ${formatBRL(grandTotalVal)}\t(${totalDeliveries} entregas)`
+                );
+            }
 
-    function AdminGeneralReports({ reports, drivers, setReports }) {
-      return e('div', { className: 'space-y-4' },
-        e('h2', { className: 'text-lg font-bold text-white' }, 'Todos os Relatórios Recebidos'),
-        reports.map(r => e('div', { key: r.id, className: 'bg-dark-card p-4 rounded-2xl border border-dark-border space-y-2' },
-          e('div', { className: 'flex justify-between border-b border-dark-border pb-2' },
-            e('div', null,
-              e('span', { className: 'font-bold text-white text-sm block' }, r.driverName),
-              e('span', { className: 'text-xs text-slate-400' }, formatDateBR(r.date))
-            ),
-            e('span', { className: 'text-sm font-black text-brand-400' }, formatBRL(r.totalValue))
-          ),
-          r.items.map((it, idx) => e('div', { key: idx, className: 'flex justify-between text-xs text-slate-300' },
-            e('span', null, it.storeName),
-            e('span', null, `${it.count} ent. - ${formatBRL(it.value)}`)
-          ))
-        ))
-      );
-    }
+            return {
+                company,
+                rate,
+                totalDeliveries,
+                totalExtrasCount,
+                deliveriesTotalVal,
+                totalExtrasValue,
+                grandTotalVal,
+                errorCount,
+                hasActivity: totalDeliveries > 0 || totalExtrasCount > 0,
+                text: textParts.join('\n')
+            };
+        }
 
-    function AdminManageDrivers({ drivers, setDrivers }) {
-      const [name, setName] = useState('');
-      const [pin, setPin] = useState('1234');
+        function generateClosingText(company, dates, deliveries, closings, start, end) {
+            const data = buildCompanyClosingData(company, dates, deliveries, closings, getExtras(), start, end);
+            document.getElementById('cls-sum-deliveries-label').textContent = `Entregas (${data.totalDeliveries} × R$ ${formatBRL(data.rate)})`;
+            document.getElementById('cls-sum-deliveries-val').textContent = `R$ ${formatBRL(data.deliveriesTotalVal)}`;
+            document.getElementById('cls-sum-extras-val').textContent = `R$ ${formatBRL(data.totalExtrasValue)}`;
+            document.getElementById('cls-sum-grand-val').textContent = `R$ ${formatBRL(data.grandTotalVal)}`;
+            document.getElementById('cls-generated-text').value = data.text;
+        }
 
-      const handleAdd = (ev) => {
-        ev.preventDefault();
-        if (!name.trim()) return;
-        setDrivers([...drivers, { id: `${Date.now()}`, name: name.trim(), pin, active: true }]);
-        setName('');
-      };
+        function getBatchPeriodKey(start, end) {
+            return `${start}__${end}`;
+        }
 
-      return e('div', { className: 'space-y-4' },
-        e('h2', { className: 'text-lg font-bold text-white' }, 'Gestão de Entregadores'),
-        e('form', { onSubmit: handleAdd, className: 'flex gap-2' },
-          e('input', { type: 'text', placeholder: 'Nome', value: name, onChange: ev => setName(ev.target.value), className: 'flex-1 bg-dark-input border border-dark-border rounded-xl p-2 text-xs text-white' }),
-          e('input', { type: 'text', placeholder: 'PIN', value: pin, onChange: ev => setPin(ev.target.value), className: 'w-20 bg-dark-input border border-dark-border rounded-xl p-2 text-xs text-white text-center' }),
-          e('button', { type: 'submit', className: 'bg-brand-600 text-black font-bold px-4 py-2 rounded-xl text-xs' }, '+ Cadastrar')
-        ),
-        e('div', { className: 'bg-dark-card rounded-2xl border border-dark-border divide-y divide-dark-border' },
-          drivers.map(d => e('div', { key: d.id, className: 'p-3 flex justify-between items-center text-xs' },
-            e('span', { className: 'font-bold text-white' }, d.name),
-            e('span', { className: 'font-mono text-slate-400' }, `PIN: ${d.pin}`)
-          ))
-        )
-      );
-    }
+        function getBatchActiveCompanies(start, end) {
+            const dates = getDatesInRange(start, end);
+            if (dates.length === 0) return [];
+            const allDeliveries = getDeliveries();
+            const closings = getClosings();
+            const extrasMap = getExtras();
+            const companies = getCompanies().slice().sort((a, b) => a.localeCompare(b));
 
-    function AdminManageStores({ stores, setStores }) {
-      const [name, setName] = useState('');
+            return companies
+                .map(c => buildCompanyClosingData(c, dates, allDeliveries, closings, extrasMap, start, end))
+                .filter(item => item.hasActivity);
+        }
 
-      const handleAdd = (ev) => {
-        ev.preventDefault();
-        if (!name.trim()) return;
-        setStores([...stores, { id: `${Date.now()}`, name: name.trim() }]);
-        setName('');
-      };
+        function isCompanySent(company, start, end) {
+            const sentMap = getSentClosings();
+            const pKey = getBatchPeriodKey(start, end);
+            return Boolean(sentMap[pKey] && sentMap[pKey][company]);
+        }
 
-      return e('div', { className: 'space-y-4' },
-        e('h2', { className: 'text-lg font-bold text-white' }, 'Gestão de Estabelecimentos'),
-        e('form', { onSubmit: handleAdd, className: 'flex gap-2' },
-          e('input', { type: 'text', placeholder: 'Nome da Loja', value: name, onChange: ev => setName(ev.target.value), className: 'flex-1 bg-dark-input border border-dark-border rounded-xl p-2 text-xs text-white' }),
-          e('button', { type: 'submit', className: 'bg-brand-600 text-black font-bold px-4 py-2 rounded-xl text-xs' }, '+ Adicionar')
-        ),
-        e('div', { className: 'bg-dark-card rounded-2xl border border-dark-border divide-y divide-dark-border' },
-          stores.map(s => e('div', { key: s.id, className: 'p-3 text-xs font-bold text-white' }, s.name))
-        )
-      );
-    }
+        function setCompanySent(company, start, end, sent) {
+            const sentMap = getSentClosings();
+            const pKey = getBatchPeriodKey(start, end);
+            if (!sentMap[pKey]) sentMap[pKey] = {};
+            if (sent) sentMap[pKey][company] = true;
+            else delete sentMap[pKey][company];
+            saveSentClosings(sentMap);
+        }
 
-    // Render React Application
-    const root = ReactDOM.createRoot(document.getElementById('root'));
-    root.render(e(App));
-  </script>
+        function setBatchFilter(mode) {
+            batchFilterMode = mode;
+            ['pending', 'sent', 'all'].forEach(m => {
+                const btn = document.getElementById(`batch-filter-${m}`);
+                if (!btn) return;
+                if (m === mode) {
+                    btn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition bg-white text-slate-900 shadow-sm';
+                } else {
+                    btn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900';
+                }
+            });
+            renderBatchQueue();
+        }
+
+        function renderBatchQueue() {
+            const start = document.getElementById('cls-start').value;
+            const end = document.getElementById('cls-end').value;
+            const grid = document.getElementById('batch-queue-grid');
+            const badge = document.getElementById('batch-progress-badge');
+            const bar = document.getElementById('batch-progress-bar');
+            if (!grid || !badge || !bar) return;
+
+            const active = getBatchActiveCompanies(start, end);
+            const total = active.length;
+            const sentCount = active.filter(item => isCompanySent(item.company, start, end)).length;
+            const pct = total > 0 ? Math.round((sentCount / total) * 100) : 0;
+
+            badge.textContent = `${sentCount} / ${total} enviados`;
+            bar.style.width = `${pct}%`;
+
+            const filtered = active.filter(item => {
+                const sent = isCompanySent(item.company, start, end);
+                if (batchFilterMode === 'pending') return !sent;
+                if (batchFilterMode === 'sent') return sent;
+                return true;
+            });
+
+            if (active.length === 0) {
+                grid.innerHTML = `<div class="col-span-full py-8 text-center text-sm text-slate-400">Nenhuma empresa com entregas ou extras neste período.</div>`;
+                return;
+            }
+            if (filtered.length === 0) {
+                const msg = batchFilterMode === 'pending'
+                    ? 'Todos os fechamentos deste período já foram enviados! 🎉'
+                    : 'Nenhum fechamento marcado como enviado ainda.';
+                grid.innerHTML = `<div class="col-span-full py-8 text-center text-sm text-slate-500 font-medium">${msg}</div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(item => {
+                const sent = isCompanySent(item.company, start, end);
+                const escapedCompany = item.company.replace(/'/g, "\\'");
+                const statusBadge = item.errorCount > 0
+                    ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700">${item.errorCount} diverg.</span>`
+                    : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">OK</span>`;
+
+                return `
+                <div class="p-3.5 rounded-xl border ${sent ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200 bg-white'} shadow-sm flex flex-col gap-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="font-bold text-sm text-slate-900 truncate">${item.company}</p>
+                            <div class="flex flex-wrap items-center gap-1.5 mt-1 text-[11px] text-slate-600">
+                                <span><strong>${item.totalDeliveries}</strong> entregas</span>
+                                ${item.totalExtrasCount > 0 ? `<span class="text-amber-700 font-semibold">+ ${item.totalExtrasCount} extra(s)</span>` : ''}
+                            </div>
+                        </div>
+                        <div class="flex flex-col items-end gap-1 shrink-0">
+                            <span class="font-extrabold text-sm text-emerald-700">R$ ${formatBRL(item.grandTotalVal)}</span>
+                            ${statusBadge}
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                        <button type="button" onclick="toggleBatchCompanySent('${escapedCompany}')" class="inline-flex items-center gap-1.5 text-xs font-bold ${sent ? 'text-emerald-700' : 'text-slate-500 hover:text-slate-800'} transition">
+                            <i data-lucide="${sent ? 'check-square' : 'square'}" class="w-4 h-4"></i>
+                            ${sent ? 'Enviado ✓' : 'Marcar'}
+                        </button>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="copySingleBatchClosing('${escapedCompany}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar
+                            </button>
+                            <button type="button" onclick="sendSingleBatchWhatsApp('${escapedCompany}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+                                <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> WhatsApp
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function copyNextPendingClosing() {
+            const start = document.getElementById('cls-start').value;
+            const end = document.getElementById('cls-end').value;
+            const active = getBatchActiveCompanies(start, end);
+            if (active.length === 0) {
+                showToast('Nenhuma empresa com movimento neste período.', 'error');
+                return;
+            }
+            const next = active.find(item => !isCompanySent(item.company, start, end));
+            if (!next) {
+                showToast('Todos os fechamentos já foram enviados!', 'success');
+                return;
+            }
+            copyTextToClipboard(next.text, `Copiado: ${next.company} (marcado como Enviado ✓)`);
+            setCompanySent(next.company, start, end, true);
+            renderBatchQueue();
+        }
+
+        function copySingleBatchClosing(company) {
+            const start = document.getElementById('cls-start').value;
+            const end = document.getElementById('cls-end').value;
+            const dates = getDatesInRange(start, end);
+            const data = buildCompanyClosingData(company, dates, getDeliveries(), getClosings(), getExtras(), start, end);
+            copyTextToClipboard(data.text, `Copiado: ${company} (Enviado ✓)`);
+            setCompanySent(company, start, end, true);
+            renderBatchQueue();
+        }
+
+        function sendSingleBatchWhatsApp(company) {
+            const start = document.getElementById('cls-start').value;
+            const end = document.getElementById('cls-end').value;
+            const dates = getDatesInRange(start, end);
+            const data = buildCompanyClosingData(company, dates, getDeliveries(), getClosings(), getExtras(), start, end);
+            setCompanySent(company, start, end, true);
+            renderBatchQueue();
+            window.open(`https://wa.me/?text=${encodeURIComponent(data.text)}`, '_blank', 'noopener');
+        }
+
+        function toggleBatchCompanySent(company) {
+            const start = document.getElementById('cls-start').value;
+            const end = document.getElementById('cls-end').value;
+            const current = isCompanySent(company, start, end);
+            setCompanySent(company, start, end, !current);
+            renderBatchQueue();
+        }
+
+        function confirmResetBatchSent() {
+            const start = document.getElementById('cls-start').value;
+            const end = document.getElementById('cls-end').value;
+            openConfirmModal('Resetar Status de Envio', 'Desmarcar todos os fechamentos enviados deste período para começar uma nova semana?', () => {
+                const sentMap = getSentClosings();
+                delete sentMap[getBatchPeriodKey(start, end)];
+                saveSentClosings(sentMap);
+                renderBatchQueue();
+                showToast('Status de envio resetado!', 'info');
+            });
+        }
+
+        function copyAllBatchClosings() {
+            const start = document.getElementById('cls-start').value;
+            const end = document.getElementById('cls-end').value;
+            const active = getBatchActiveCompanies(start, end);
+            if (active.length === 0) {
+                showToast('Nenhuma empresa com entregas ou extras neste período.', 'error');
+                return;
+            }
+            const combined = active.map(item => item.text).join('\n\n====================\n\n');
+            copyTextToClipboard(combined, `Todos os ${active.length} fechamentos copiados!`);
+        }
+
+        function copyClosingText() {
+            const text = document.getElementById('cls-generated-text').value;
+            if (text) copyTextToClipboard(text, 'Fechamento copiado para o WhatsApp!');
+        }
+
+        function openBreakdownModal(company, date) {
+            const usersMap = Object.fromEntries(getUsers().map(u => [u.username, u.name]));
+            const items = getDeliveries().filter(d => d.company === company && d.date === date);
+            document.getElementById('breakdown-subtitle').textContent = `${company} — ${formatDateBR(date)}`;
+            const list = document.getElementById('breakdown-list');
+            list.innerHTML = items.length === 0
+                ? `<p class="text-sm text-slate-400 text-center py-4">Nenhum motoboy lançou neste dia.</p>`
+                : items.map(i => `<div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+                    <span class="font-bold text-slate-800 text-sm">${usersMap[i.user] || i.user}</span>
+                    <span class="font-extrabold text-brand-700 text-sm">${i.qty} entregas</span>
+                </div>`).join('');
+            document.getElementById('breakdown-modal').classList.remove('hidden');
+        }
+
+        function closeBreakdownModal() {
+            document.getElementById('breakdown-modal').classList.add('hidden');
+        }
+
+        /* =====================================================================
+           ADMIN TAB 4: CADASTROS
+        ===================================================================== */
+        function renderAdminManage() {
+            const couriers = getUsers().filter(u => u.role === 'courier');
+            document.getElementById('manage-users-list').innerHTML = couriers.map(u => `
+                <div class="py-3 flex items-center justify-between gap-2">
+                    <div>
+                        <p class="font-bold text-sm text-slate-800">${u.name}</p>
+                        <p class="text-xs text-slate-500">Login: <span class="font-mono font-bold">${u.username}</span> | Senha: <span class="font-mono font-bold">${u.password}</span></p>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <input type="text" value="${u.password}" onchange="updateUserPassword('${u.username}', this.value)" title="Alterar senha" class="w-16 px-2 py-1 text-xs rounded-lg border border-slate-300 text-center">
+                        <button onclick="confirmRemoveUser('${u.username}')" class="p-2 rounded-lg text-red-500 hover:bg-red-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </div>
+                </div>
+            `).join('') || `<p class="py-4 text-sm text-slate-400 text-center">Nenhum motoboy.</p>`;
+
+            const rates = getRates();
+            const companies = getCompanies().sort((a, b) => a.localeCompare(b));
+            document.getElementById('manage-companies-list').innerHTML = companies.map(c => `
+                <div class="py-3 flex items-center justify-between gap-2">
+                    <span class="font-bold text-sm text-slate-800">${c}</span>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-slate-400">R$</span>
+                        <input type="number" step="0.01" min="0" value="${rates[c] !== undefined ? rates[c] : ''}" placeholder="8.00"
+                            onchange="saveSingleCompanyRate('${c.replace(/'/g, "\\'")}', this.value)"
+                            class="w-20 px-2 py-1 text-xs rounded-lg border border-slate-300 font-semibold text-emerald-700">
+                        <button onclick="confirmRemoveCompany('${c.replace(/'/g, "\\'")}')" class="p-2 rounded-lg text-red-500 hover:bg-red-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function handleAddUser(e) {
+            e.preventDefault();
+            if (!currentUser || (currentUser.role !== 'admin' && currentUser.role !== 'manager')) {
+                showToast('Acesso negado: apenas administradores podem cadastrar funcionários.', 'error');
+                return;
+            }
+            const username = document.getElementById('new-user-name').value.trim().toLowerCase().replace(/\s+/g, '');
+            const password = document.getElementById('new-user-pass').value.trim();
+            const users = getUsers();
+            if (users.some(u => u.username.toLowerCase() === username)) {
+                showToast('Usuário já existe!', 'error');
+                return;
+            }
+            const name = username.charAt(0).toUpperCase() + username.slice(1);
+            users.push({ username, password, role: 'courier', name });
+            saveUsers(users);
+            document.getElementById('new-user-name').value = '';
+            document.getElementById('new-user-pass').value = '';
+            renderAdminManage();
+            showToast(`Motoboy ${name} cadastrado!`, 'success');
+        }
+
+        function updateUserPassword(username, newPass) {
+            if (!currentUser || (currentUser.role !== 'admin' && currentUser.role !== 'manager')) {
+                showToast('Acesso negado: apenas administradores podem alterar senhas.', 'error');
+                return;
+            }
+            const pass = newPass.trim();
+            if (!pass) return;
+            const users = getUsers().map(u => u.username === username ? { ...u, password: pass } : u);
+            saveUsers(users);
+            showToast(`Senha de ${username} atualizada!`, 'success');
+        }
+
+        function confirmRemoveUser(username) {
+            if (!currentUser || (currentUser.role !== 'admin' && currentUser.role !== 'manager')) {
+                showToast('Acesso negado: apenas administradores podem remover funcionários.', 'error');
+                return;
+            }
+            openConfirmModal('Remover Motoboy', `Remover acesso de "${username}"?`, () => {
+                saveUsers(getUsers().filter(u => u.username !== username));
+                renderAdminManage();
+                showToast('Motoboy removido.', 'info');
+            });
+        }
+
+        function handleAddCompany(e) {
+            e.preventDefault();
+            if (!currentUser || (currentUser.role !== 'admin' && currentUser.role !== 'manager')) {
+                showToast('Acesso negado: apenas administradores podem adicionar empresas.', 'error');
+                return;
+            }
+            const name = document.getElementById('new-company-name').value.trim();
+            const rateVal = document.getElementById('new-company-rate').value;
+            const companies = getCompanies();
+            if (companies.some(c => c.toLowerCase() === name.toLowerCase())) {
+                showToast('Empresa já cadastrada!', 'error');
+                return;
+            }
+            companies.push(name);
+            saveCompanies(companies);
+            if (rateVal !== '' && !isNaN(parseFloat(rateVal))) {
+                const rates = getRates();
+                rates[name] = parseFloat(rateVal);
+                saveRates(rates);
+            }
+            document.getElementById('new-company-name').value = '';
+            document.getElementById('new-company-rate').value = '';
+            renderAdminManage();
+            showToast(`Empresa "${name}" adicionada!`, 'success');
+        }
+
+        function saveSingleCompanyRate(company, val) {
+            if (!currentUser || (currentUser.role !== 'admin' && currentUser.role !== 'manager')) {
+                showToast('Acesso negado: apenas administradores podem alterar taxas.', 'error');
+                return;
+            }
+            const rates = getRates();
+            if (val === '' || isNaN(parseFloat(val))) delete rates[company];
+            else rates[company] = parseFloat(val);
+            saveRates(rates);
+            showToast(`Taxa de ${company} salva!`, 'success');
+        }
+
+        function confirmRemoveCompany(name) {
+            if (!currentUser || (currentUser.role !== 'admin' && currentUser.role !== 'manager')) {
+                showToast('Acesso negado: apenas administradores podem remover empresas.', 'error');
+                return;
+            }
+            openConfirmModal('Remover Empresa', `Remover "${name}"?`, () => {
+                saveCompanies(getCompanies().filter(c => c !== name));
+                renderAdminManage();
+                showToast('Empresa removida.', 'info');
+            });
+        }
+
+        /* =====================================================================
+           INIT
+        ===================================================================== */
+        window.addEventListener('DOMContentLoaded', () => {
+            seedDatabaseIfEmpty();
+            const saved = safeGetJSON(STORAGE_KEYS.SESSION, null);
+            if (saved && saved.username) {
+                currentUser = saved;
+                initAppView();
+            }
+            lucide.createIcons();
+        });
+    </script>
 </body>
 </html>
