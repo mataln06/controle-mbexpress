@@ -406,6 +406,30 @@
                     </div>
                 </section>
 
+                <!-- TAB 2: INDEXAÇÃO POR PERÍODO -->
+                <section id="admin-tab-index" class="hidden space-y-4">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-5">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1 max-w-md">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Data Inicial</label>
+                                    <input type="date" id="idx-start" onchange="renderAdminIndex()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Data Final</label>
+                                    <input type="date" id="idx-end" onchange="renderAdminIndex()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                                </div>
+                            </div>
+                            <button type="button" onclick="exportIndexTSV()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm">
+                                <i data-lucide="clipboard-copy" class="w-4 h-4"></i> Exportar TSV (Excel)
+                            </button>
+                        </div>
+                        <div class="overflow-x-auto rounded-xl border border-slate-200">
+                            <table id="index-matrix-table" class="w-full text-left text-sm bg-white"></table>
+                        </div>
+                    </div>
+                </section>
+
                 <!-- TAB 3: FECHAMENTO POR EMPRESA -->
                 <section id="admin-tab-closing" class="hidden space-y-5">
                     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
@@ -1198,12 +1222,13 @@
 
         function initAdminDefaults() {
             const { start, end } = getDefaultWeekDates();
-            document.getElementById('rep-filter-start').value = start;
-            document.getElementById('rep-filter-end').value = end;
-            document.getElementById('idx-start').value = start;
-            document.getElementById('idx-end').value = end;
-            document.getElementById('cls-start').value = start;
-            document.getElementById('cls-end').value = end;
+            const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
+            setVal('rep-filter-start', start);
+            setVal('rep-filter-end', end);
+            setVal('idx-start', start);
+            setVal('idx-end', end);
+            setVal('cls-start', start);
+            setVal('cls-end', end);
             populateUserSelect('rep-filter-user', true);
             populateCompanySelect('rep-filter-company', true);
             populateCompanySelect('cls-company', false);
@@ -1222,7 +1247,8 @@
             }
 
             ['reports', 'index', 'closing', 'manage'].forEach(t => {
-                document.getElementById(`admin-tab-${t}`).classList.toggle('hidden', t !== tab);
+                const panel = document.getElementById(`admin-tab-${t}`);
+                if (panel) panel.classList.toggle('hidden', t !== tab);
                 const btn = document.getElementById(`tab-btn-${t}`);
                 if (!btn) return;
                 const hiddenClass = (currentUser.role === 'manager' && t !== 'manage') ? ' hidden' : '';
