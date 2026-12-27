@@ -652,156 +652,156 @@
                                 <input type="text" id="new-user-pass" required placeholder="Senha" class="sm:col-span-4 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-brand-500">
                                 <button type="submit" class="sm:col-span-3 py-2 px-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition shadow-sm">Adicionar</button>
                             </form>
-                            <div id="manage-users-list" class="divide-y divide-slate-100 max-h-80 overflow-y-auto"></div>
-                        </div>
+            // Start completely empty for deliveries, closings, rates, extras, and sent status
+            // Pre-register the requested establishments (default rate: R$ 8,00 for all)
+            const DEFAULT_COMPANIES = [
+                "Frutidellis Colinas",
+                "Parpineli Massas",
+                "Frango da Sogra",
+                "Carla Cabulão",
+                "Kabeya",
+                "RL Massas",
+                "Point das Esfihas",
+                "Casa de Carner Toselar",
+                "Churrascaria Rondon",
+                "Madalena",
+                "Princesa Lanches",
+                "Frutos do Trigo",
+                "Nosso Pão",
+                "Sonho Meu",
+                "Pão de Mãe",
+                "Fábrica de Bolos Vovó Sueli",
+                "Beto do Coco",
+                "DK Store",
+                "Dri Modas",
+                "Italianinha",
+                "Minha Cozinha",
+                "Fratta´s Gourmet",
+                "Use Bebella",
+                "Belloni Lanches",
+                "Los Hermanos Empanados",
+                "Priscilla",
+                "Frutidellis Toselar",
+                "Dri Salgados",
+                "GV Imports",
+                "Doce Cone",
+                "Pizzaria Casa D´belli",
+                "Malie Poke",
+                "Andersson Esfiharia",
+                "Teleco Lanches",
+                "Lanchonete do Gordinho",
+                "Yasushi",
+                "Dom do Burguer",
+                "Procell",
+                "LP Açaí",
+                "One Burguer",
+                "Império do Tchay",
+                "Pizzaria da Gi",
+                "Pizzaria Momesso",
+                "Vito Doceria",
+                "Ilha Bella Store",
+                "Lumix Centro",
+                "Rota 66",
+                "Majo Birigui",
+                "Majo Araçatuba",
+                "Espetaria do Japa",
+                "Vic Confeitaria Artesanal",
+                "Blessed Cookies",
+                "Delícia da Ju",
+                "Pink Belly",
+                "Vera Modas",
+                "Atacadão Casa & Lazer",
+                "Europhone",
+                "Cacau Show Centro",
+                "Sabor da Rosa",
+                "Oi Gata",
+                "Rei dos Alicates",
+                "Abençoart",
+                "Empório PetShop",
+                "Sartis",
+                "Encanto Kids",
+                "Sapato Mania",
+                "Pizzaria Favoritta",
+                "Tudo Legal Lanches",
+                "Supera Açaí",
+                "Cacau Show Muffato",
+                "C&C Congelados e Frios",
+                "M&M Salgadinhos",
+                "Technolaser",
+                "Beirinha Calçados",
+                "Empório Biju",
+                "Michelle Silva Confeitaria",
+                "Seu Peixe",
+                "Mavi",
+                "Pirraçaí",
+                "Ponto Top",
+                "Pesadão",
+                "Calçados Coroados",
+                "Sabores da Casa",
+                "Andressa",
+                "Marmitaria da Vi",
+                "Alex Rodrigues",
+                "Bacana Drinks Espetinhos",
+                "Imperial Celulares",
+                "Amari FIT",
+                "Pink Donuts",
+                "Lumix",
+                "WM Representações",
+                "Gonzales Store",
+                "SOS Mangueiras",
+                "Lelê Kids",
+                "Nabas",
+                "Duh Emborrachados",
+                "Doce Encanto",
+                "Leilart Personalizados",
+                "Delicias da Re",
+                "Hannah Paysage",
+                "Dlaine",
+                "Regazzi Semi-Joias",
+                "Frutidellis Aeroporto",
+                "Calçados e Cia",
+                "Zigue Zague Moda Infantil",
+                "Gabrielly Video Maker",
+                "Fernanda Lima",
+                "Posto Tanaka",
+                "Marmitaria Hortelã Pimenta",
+                "Shoe Center",
+                "RF Kids",
+                "Niele Bolos",
+                "Bebela Fitness",
+                "Liz Burguer",
+                "Açougue Zé do Filé",
+                "Obraule",
+                "Renata Maionese e Canudos",
+                "MM Oficina da Pesca",
+                "Cheida Store",
+                "Império Make",
+                "Procell Band",
+                "Studio Dara Gabriel",
+                "Bela Dama"
+            ];
 
-                        <!-- Manage Companies -->
-                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-                            <div class="flex items-center gap-2.5 mb-4">
-                                <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                                    <i data-lucide="store" class="w-5 h-5"></i>
-                                </div>
-                                <div>
-                                    <h3 class="text-base font-bold text-slate-900">Empresas / Estabelecimentos</h3>
-                                    <p class="text-xs text-slate-500">Taxa padrão: R$ 8,00 por entrega.</p>
-                                </div>
-                            </div>
-                            <form onsubmit="handleAddCompany(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-4">
-                                <input type="text" id="new-company-name" required placeholder="Nome da empresa" class="sm:col-span-6 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-emerald-500">
-                                <input type="number" id="new-company-rate" min="0" step="0.01" placeholder="Taxa (8.00)" class="sm:col-span-3 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-emerald-500">
-                                <button type="submit" class="sm:col-span-3 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm">Adicionar</button>
-                            </form>
-                            <div id="manage-companies-list" class="divide-y divide-slate-100 max-h-80 overflow-y-auto"></div>
-                        </div>
-                    </div>
-                </section>
-            </div>
-        </main>
-    </div>
+            let existingCompanies = safeGetJSON(STORAGE_KEYS.COMPANIES, []);
+            if (!Array.isArray(existingCompanies)) existingCompanies = [];
+            let existingRates = safeGetJSON(STORAGE_KEYS.RATES, {});
+            if (!existingRates || typeof existingRates !== 'object') existingRates = {};
 
-    <script>
-        /* =====================================================================
-           STORAGE KEYS, CONSTANTS & SAFE HELPERS
-        ===================================================================== */
-        const STORAGE_KEYS = {
-            USERS: 'mbexpress_v4_users',
-            COMPANIES: 'mbexpress_v4_companies',
-            DELIVERIES: 'mbexpress_v4_deliveries',
-            CLOSINGS: 'mbexpress_v4_closings',
-            RATES: 'mbexpress_v4_rates',
-            EXTRAS: 'mbexpress_v4_extras',
-            COURIER_EXTRAS: 'mbexpress_v4_courier_extras',
-            SENT_CLOSINGS: 'mbexpress_v4_sent_closings',
-            SESSION: 'mbexpress_v4_session'
-        };
+            const existingLower = new Set(existingCompanies.map(c => String(c).trim().toLowerCase()));
+            DEFAULT_COMPANIES.forEach(name => {
+                const trimmed = name.trim();
+                if (!existingLower.has(trimmed.toLowerCase())) {
+                    existingCompanies.push(trimmed);
+                    existingLower.add(trimmed.toLowerCase());
+                }
+                if (existingRates[trimmed] === undefined) {
+                    existingRates[trimmed] = DEFAULT_RATE;
+                }
+            });
 
-        const DEFAULT_RATE = 8.00;
-        let currentUser = null;
-        let confirmCallback = null;
-        let batchFilterMode = 'pending';
-
-        function safeGetJSON(key, fallback) {
-            try {
-                const raw = localStorage.getItem(key);
-                if (!raw) return fallback;
-                const parsed = JSON.parse(raw);
-                return parsed === null || parsed === undefined ? fallback : parsed;
-            } catch (err) {
-                return fallback;
-            }
-        }
-
-        function safeSetJSON(key, val) {
-            try {
-                localStorage.setItem(key, JSON.stringify(val));
-            } catch (err) {
-                showToast('Erro ao salvar dados no navegador.', 'error');
-            }
-        }
-
-        function formatDateBR(iso) {
-            if (!iso) return '';
-            const [y, m, d] = iso.split('-');
-            return `${d}/${m}/${y}`;
-        }
-
-        function formatDateShortBR(iso) {
-            if (!iso) return '';
-            const [, m, d] = iso.split('-');
-            return `${d}/${m}`;
-        }
-
-        function formatBRL(val) {
-            return Number(val || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        }
-
-        function getDatesInRange(start, end) {
-            const arr = [];
-            if (!start || !end || start > end) return arr;
-            const cur = new Date(start + 'T12:00:00');
-            const last = new Date(end + 'T12:00:00');
-            while (cur <= last) {
-                const y = cur.getFullYear();
-                const m = String(cur.getMonth() + 1).padStart(2, '0');
-                const d = String(cur.getDate()).padStart(2, '0');
-                arr.push(`${y}-${m}-${d}`);
-                cur.setDate(cur.getDate() + 1);
-            }
-            return arr;
-        }
-
-        function getDefaultWeekDates() {
-            const end = new Date();
-            const start = new Date();
-            start.setDate(end.getDate() - 6);
-            const toISO = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-            return { start: toISO(start), end: toISO(end) };
-        }
-
-        /* =====================================================================
-           SEED & BULLETPROOF USER INITIALIZATION (CLEAN SLATE - NO SAMPLE DATA)
-        ===================================================================== */
-        function seedDatabaseIfEmpty() {
-            // Clear any legacy v3 keys so old sample data never leaks into v4
-            try {
-                [
-                    'mbexpress_v3_users', 'mbexpress_v3_companies', 'mbexpress_v3_deliveries',
-                    'mbexpress_v3_closings', 'mbexpress_v3_rates', 'mbexpress_v3_extras',
-                    'mbexpress_v3_sent_closings', 'mbexpress_v3_session'
-                ].forEach(k => localStorage.removeItem(k));
-            } catch (err) {
-                // Ignore storage cleanup errors
-            }
-
-            let users = safeGetJSON(STORAGE_KEYS.USERS, []);
-            if (!Array.isArray(users)) users = [];
-
-            // Remove legacy default admin/admin account if present
-            users = users.filter(u => u && String(u.username).trim().toLowerCase() !== 'admin');
-
-            // Ensure Master Admin (mateus) ALWAYS exists with full access
-            const mateusIdx = users.findIndex(u => u && String(u.username).trim().toLowerCase() === 'mateus');
-            if (mateusIdx === -1) {
-                users.unshift({ username: 'mateus', password: '248877', role: 'admin', name: 'Mateus' });
-            } else {
-                users[mateusIdx] = { ...users[mateusIdx], username: 'mateus', password: '248877', role: 'admin', name: 'Mateus' };
-            }
-
-            // Ensure Restricted Manager (mbexpress) ALWAYS exists (only Cadastros)
-            const mbIdx = users.findIndex(u => u && String(u.username).trim().toLowerCase() === 'mbexpress');
-            if (mbIdx === -1) {
-                users.splice(1, 0, { username: 'mbexpress', password: '446312', role: 'manager', name: 'MBExpress' });
-            } else {
-                users[mbIdx] = { ...users[mbIdx], username: 'mbexpress', password: '446312', role: 'manager', name: 'MBExpress' };
-            }
-
-            safeSetJSON(STORAGE_KEYS.USERS, users);
-
-            // Start completely empty for companies, deliveries, closings, rates, extras, and sent status
-            if (!localStorage.getItem(STORAGE_KEYS.COMPANIES)) safeSetJSON(STORAGE_KEYS.COMPANIES, []);
+            safeSetJSON(STORAGE_KEYS.COMPANIES, existingCompanies);
+            safeSetJSON(STORAGE_KEYS.RATES, existingRates);
             if (!localStorage.getItem(STORAGE_KEYS.DELIVERIES)) safeSetJSON(STORAGE_KEYS.DELIVERIES, []);
             if (!localStorage.getItem(STORAGE_KEYS.CLOSINGS)) safeSetJSON(STORAGE_KEYS.CLOSINGS, {});
-            if (!localStorage.getItem(STORAGE_KEYS.RATES)) safeSetJSON(STORAGE_KEYS.RATES, {});
             if (!localStorage.getItem(STORAGE_KEYS.EXTRAS)) safeSetJSON(STORAGE_KEYS.EXTRAS, {});
             if (!localStorage.getItem(STORAGE_KEYS.COURIER_EXTRAS)) safeSetJSON(STORAGE_KEYS.COURIER_EXTRAS, []);
             if (!localStorage.getItem(STORAGE_KEYS.SENT_CLOSINGS)) safeSetJSON(STORAGE_KEYS.SENT_CLOSINGS, {});
