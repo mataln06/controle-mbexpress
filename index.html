@@ -652,6 +652,134 @@
                                 <input type="text" id="new-user-pass" required placeholder="Senha" class="sm:col-span-4 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-brand-500">
                                 <button type="submit" class="sm:col-span-3 py-2 px-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition shadow-sm">Adicionar</button>
                             </form>
+                            <div id="manage-users-list" class="divide-y divide-slate-100 max-h-96 overflow-y-auto pr-1"></div>
+                        </div>
+
+                        <!-- Manage Companies -->
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                            <div class="flex items-center gap-2.5 mb-4">
+                                <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                    <i data-lucide="building-2" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-base font-bold text-slate-900">Empresas / Estabelecimentos</h3>
+                                    <p class="text-xs text-slate-500">Adicione empresas e defina o valor por entrega (padrão R$ 8,00).</p>
+                                </div>
+                            </div>
+                            <form onsubmit="handleAddCompany(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-4">
+                                <input type="text" id="new-company-name" required placeholder="Nome da empresa" class="sm:col-span-6 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                                <input type="number" id="new-company-rate" step="0.01" min="0" placeholder="R$ 8,00" class="sm:col-span-3 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                                <button type="submit" class="sm:col-span-3 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm">Adicionar</button>
+                            </form>
+                            <div id="manage-companies-list" class="divide-y divide-slate-100 max-h-96 overflow-y-auto pr-1"></div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        /* =====================================================================
+           STORAGE KEYS & GLOBAL STATE
+        ===================================================================== */
+        const STORAGE_KEYS = {
+            SESSION: 'mbexpress_v4_session',
+            USERS: 'mbexpress_v4_users',
+            COMPANIES: 'mbexpress_v4_companies',
+            DELIVERIES: 'mbexpress_v4_deliveries',
+            CLOSINGS: 'mbexpress_v4_closings',
+            RATES: 'mbexpress_v4_rates',
+            EXTRAS: 'mbexpress_v4_extras',
+            COURIER_EXTRAS: 'mbexpress_v4_courier_extras',
+            SENT_CLOSINGS: 'mbexpress_v4_sent_closings'
+        };
+        const DEFAULT_RATE = 8.00;
+        let currentUser = null;
+        let batchFilterMode = 'pending';
+        let confirmCallback = null;
+
+        function safeGetJSON(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                if (!raw) return fallback;
+                const parsed = JSON.parse(raw);
+                return parsed === null ? fallback : parsed;
+            } catch (e) {
+                return fallback;
+            }
+        }
+
+        function safeSetJSON(key, value) {
+            try {
+                localStorage.setItem(key, JSON.stringify(value));
+            } catch (e) {
+                // Ignore storage quota errors
+            }
+        }
+
+        /* =====================================================================
+           DATE & CURRENCY HELPERS
+        ===================================================================== */
+        function formatDateBR(dateStr) {
+            if (!dateStr) return '';
+            const parts = String(dateStr).split('-');
+            if (parts.length !== 3) return dateStr;
+            return `${parts[2]}/${parts[1]}/${parts[0]}`;
+        }
+
+        function formatDateShortBR(dateStr) {
+            if (!dateStr) return '';
+            const parts = String(dateStr).split('-');
+            if (parts.length !== 3) return dateStr;
+            return `${parts[2]}/${parts[1]}`;
+        }
+
+        function formatBRL(value) {
+            const num = Number(value) || 0;
+            return num.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function getDefaultWeekDates() {
+            const today = new Date();
+            const end = today.toISOString().split('T')[0];
+            const startObj = new Date(today);
+            startObj.setDate(today.getDate() - 6);
+            const start = startObj.toISOString().split('T')[0];
+            return { start, end };
+        }
+
+        function getDatesInRange(start, end) {
+            if (!start || !end) return [];
+            const dates = [];
+            const cur = new Date(start + 'T12:00:00');
+            const last = new Date(end + 'T12:00:00');
+            if (isNaN(cur.getTime()) || isNaN(last.getTime()) || cur > last) return [];
+            let guard = 0;
+            while (cur <= last && guard < 366) {
+                dates.push(cur.toISOString().split('T')[0]);
+                cur.setDate(cur.getDate() + 1);
+                guard++;
+            }
+            return dates;
+        }
+
+        /* =====================================================================
+           SEED DATABASE (ONLY mateus, mbexpress & DEFAULT COMPANIES)
+        ===================================================================== */
+        function seedDatabaseIfEmpty() {
+            // Ensure master & manager accounts always exist
+            let users = safeGetJSON(STORAGE_KEYS.USERS, []);
+            if (!Array.isArray(users)) users = [];
+            users = users.filter(u => u && String(u.username).toLowerCase() !== 'admin');
+            if (!users.some(u => String(u.username).toLowerCase() === 'mateus')) {
+                users.push({ username: 'mateus', password: '248877', role: 'admin', name: 'Mateus' });
+            }
+            if (!users.some(u => String(u.username).toLowerCase() === 'mbexpress')) {
+                users.push({ username: 'mbexpress', password: '446312', role: 'manager', name: 'MBExpress' });
+            }
+            safeSetJSON(STORAGE_KEYS.USERS, users);
+
             // Start completely empty for deliveries, closings, rates, extras, and sent status
             // Pre-register the requested establishments (default rate: R$ 8,00 for all)
             const DEFAULT_COMPANIES = [
